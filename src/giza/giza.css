@@ -253,3 +253,7 @@ a { color: inherit; }
 }
 /* browsers without those parts (Firefox) take the colours alone */
 @supports not selector(::-webkit-scrollbar) { html { scrollbar-width: thin; scrollbar-color: var(--gold) var(--ink); } }
+/* the sound switch: a live wave in place of words */
+.top .sound { display: grid; place-items: center; min-width: 76px; min-height: 40px; padding: 8px 14px; }
+.sound svg path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.top .sound:not([aria-pressed='true']) svg { opacity: 0.6; }

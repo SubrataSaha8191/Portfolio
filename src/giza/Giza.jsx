@@ -6,6 +6,7 @@ import { startAudio, setMuted, mixAudio, sfx } from './audio';
 import Emblem from './Emblem';
 import { carvePortrait } from './carve';
 import Decrypt from './Decrypt';
+import SoundWave from './SoundWave';
 
 const TALLY = 24; // the marks cut into the wall as it loads
 const LORE = ['Breaking the seal', 'Reading the stones', 'Lighting the torches', 'The eye opens'];
@@ -334,7 +335,7 @@ export default function Giza() {
         <nav aria-label="Chambers">
           {CHAPTERS.map((c) => <button type="button" key={c.id} onClick={() => jump(c.at)}>{c.label}</button>)}
         </nav>
-        <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>{sound ? 'Sound on' : 'Sound off'}</button>
+        <SoundWave on={sound} onClick={toggleSound} />
       </header>
 
       <div className="captions" aria-live="off">

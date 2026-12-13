@@ -10,7 +10,7 @@ import { arsenal, path, projects } from '../../data/content';
 import { heroAt, worldAt, SHOTS, shotAt, MARKS } from '../story';
 
 const WIPE = { lines: 1, sand: 2, flash: 3 };
-const CUT_SECONDS = 0.6; // a change of shot plays on the clock, so it always finishes, even if the scroll stops
+const CUT_SECONDS = 0.5; // a change of shot plays on the clock, so it always finishes, even if the scroll stops
 
 function compositeMaterial() {
   return new THREE.ShaderMaterial({
@@ -40,7 +40,8 @@ function compositeMaterial() {
           vec3 b = grab(tB, uv, ca);
           if (uType < .5) col = mix(col, b, step(.5, uMix));
           else if (uType < 1.5) {
-            col = mix(col, b, smoothstep(0.0, 1.0, uMix)); // a soft dissolve from one shot into the next
+            // out through the dark and in again: the two shots are never on screen together, so nothing ghosts
+            col = mix(uMix < .5 ? col : b, vec3(.035, .024, .014), 1.0 - smoothstep(0.0, .5, abs(uMix - .5)));
           } else if (uType < 2.5) {
             // sand: grains blow away from the old frame, burning gold at the edge
             // soft drifts of sand, no pixel-sized grains, with a thin warm edge
@@ -456,8 +457,9 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
       // A is the shot being left, B the one arriving
       place(camA, other, local(other), hs);
       place(camB, shot, local(shot), hs);
-      renderer.setRenderTarget(rtA); renderer.render(scene, camA);
-      renderer.setRenderTarget(rtB); renderer.render(scene, camB);
+      // a dip through the dark shows one shot at a time, so only that one is drawn
+      if (type !== WIPE.lines || mix < 0.5) { renderer.setRenderTarget(rtA); renderer.render(scene, camA); }
+      if (type !== WIPE.lines || mix >= 0.5) { renderer.setRenderTarget(rtB); renderer.render(scene, camB); }
       composite.uniforms.uMix.value = mix;
       composite.uniforms.uType.value = type;
     } else {

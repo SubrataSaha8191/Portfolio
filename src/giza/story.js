@@ -125,11 +125,18 @@ const dais = (x, z) => {
   const inX = 1 - ramp(Math.abs(x), 1.55, 1.75), inZ = ramp(z, az - 1.3, az - 1.12) * (1 - ramp(z, az + 1.1, az + 1.25));
   return 0.16 * inX * inZ;
 };
+// The altar stands between the cup and the doors, its slab 1.14 m high: on the way through he rises clear over it.
+// (He drinks at z = 67.0, just short of the slab, so this starts past that spot and never lifts him there.)
+const overAltar = (x, z) => {
+  const az = LAYOUT.altar.z;
+  const inX = 1 - ramp(Math.abs(x), 1.4, 1.7), inZ = ramp(z, az - 0.4, az - 0.26) * (1 - ramp(z, az + 1.3, az + 1.9));
+  return 1.34 * inX * inZ;
+};
 export function heroAt(s) {
   const top = s >= M.summit;
   const g = grabAt(s);
   return {
-    pos: top ? V(0, LAYOUT.pyramid.top + summitRise(s), LAYOUT.pyramid.half) : V(heroX(s), lift(s) + dais(heroX(s), heroZ(s)), heroZ(s)),
+    pos: top ? V(0, LAYOUT.pyramid.top + summitRise(s), LAYOUT.pyramid.half) : V(heroX(s), Math.max(lift(s) + dais(heroX(s), heroZ(s)), overAltar(heroX(s), heroZ(s))), heroZ(s)),
     yaw: top ? 0.86 : heroYaw(s),
     walking: (s < 38.4 && !(s > 9.95 && s < 12.4)) || (top && s > M.summit + 1.2),
     torch: torchPose(s),
