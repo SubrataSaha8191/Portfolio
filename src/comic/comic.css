@@ -1,0 +1,186 @@
+html, body { margin: 0; background: #040309; overflow-x: clip; }
+html:not(.story-open) { overflow: hidden; }
+.comic {
+  --ash: #eeeaf6; --dim: #9d97b8; --blood: #e3242b; --ember: #ff6a3d; --moon: #9bb8ff; --ink: #040309;
+  position: relative; min-height: 100svh; color: var(--ash); font-family: 'Shippori Mincho B1', 'Times New Roman', serif; --r: 0px; --fx: 50%; --fy: 50%;
+}
+.stage { position: absolute; top: 0; left: 0; width: 100%; height: 100svh; min-height: 520px; display: block; }
+[lang='ja'] { font-family: 'Yuji Syuku', 'Shippori Mincho B1', serif; }
+
+/* everything here only exists where the firelight has reached */
+.lit {
+  position: relative; height: 100svh; min-height: 520px; pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle at var(--fx) var(--fy), #000 var(--r), transparent calc(var(--r) * 1.12 + 1px));
+          mask-image: radial-gradient(circle at var(--fx) var(--fy), #000 var(--r), transparent calc(var(--r) * 1.12 + 1px));
+}
+.comic.is-done .lit { -webkit-mask-image: none; mask-image: none; }
+.lit a, .lit button { pointer-events: auto; }
+
+/* torn-ink buttons: a blade of crimson cuts across on hover */
+.slash {
+  position: relative; isolation: isolate; cursor: pointer; text-decoration: none; background: none; border: 0; color: var(--ash);
+  font: 800 12px/1 'Shippori Mincho B1', serif; letter-spacing: .32em; text-transform: uppercase; padding: 11px 16px 11px 18px; text-shadow: 0 1px 8px #000;
+}
+.slash::before, .slash::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.slash::before {
+  inset: 0; background: linear-gradient(100deg, var(--blood), #7c0713 70%, transparent);
+  clip-path: polygon(6% 12%, 38% 0, 40% 10%, 100% 4%, 92% 46%, 98% 52%, 88% 92%, 52% 86%, 50% 100%, 0 90%, 8% 54%, 2% 48%);
+  transform: scaleX(0); transform-origin: left; transition: transform .28s cubic-bezier(.7, 0, .2, 1);
+}
+.slash::after { left: 14px; right: 14px; bottom: 3px; height: 1px; background: linear-gradient(90deg, var(--blood), transparent); }
+.slash:hover::before, .slash:focus-visible::before { transform: none; }
+a:focus-visible, button:focus-visible { outline: 1px solid var(--moon); outline-offset: 3px; }
+
+.lit header { position: absolute; top: 34px; left: clamp(22px, 3.4vw, 56px); right: clamp(14px, 2.6vw, 44px); display: flex; justify-content: space-between; align-items: center; }
+.seal {
+  width: 46px; height: 46px; display: grid; place-items: center; font: 800 16px/1 'Shippori Mincho B1', serif; letter-spacing: .04em;
+  background: linear-gradient(140deg, var(--blood), #5c0510); box-shadow: 0 0 26px rgba(227, 36, 43, .55);
+  clip-path: polygon(50% 0, 62% 8%, 100% 46%, 92% 56%, 54% 100%, 44% 90%, 0 52%, 10% 42%);
+}
+.lit header nav { display: flex; gap: 6px; }
+
+/* title card, left of him */
+.hero { position: absolute; left: clamp(22px, 4.4vw, 80px); bottom: clamp(54px, 11vh, 130px); max-width: 31vw; }
+.episode { margin: 0 0 20px; display: flex; align-items: center; gap: 12px; font: 800 12px/1 'Shippori Mincho B1', serif; letter-spacing: .5em; text-transform: uppercase; color: var(--dim); }
+.episode span { font-size: 20px; letter-spacing: .1em; color: var(--blood); }
+.episode::after { content: ''; flex: 1; max-width: 120px; height: 1px; background: linear-gradient(90deg, var(--blood), transparent); }
+h1 { margin: 0; font: 800 clamp(40px, 6.2vw, 112px)/.98 'Shippori Mincho B1', serif; letter-spacing: .02em; text-transform: uppercase; }
+h1 span { display: block; text-shadow: 0 0 34px rgba(155, 184, 255, .35), 0 4px 18px #000; }
+h1 span + span { color: var(--blood); text-shadow: 0 0 38px rgba(227, 36, 43, .7), 0 4px 18px #000; }
+.role { margin: 22px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 500 12px/1.4 'Shippori Mincho B1', serif; letter-spacing: .34em; text-transform: uppercase; color: var(--moon); }
+.role i { width: 6px; height: 6px; background: var(--blood); transform: rotate(45deg); box-shadow: 0 0 10px var(--blood); }
+
+/* statement and episode list, right of him */
+.side { position: absolute; right: clamp(22px, 4.4vw, 80px); bottom: clamp(74px, 12vh, 140px); width: min(330px, 25vw); }
+.quote { margin: 0 0 30px; padding-right: 18px; border-right: 2px solid var(--blood); text-align: right; font: 500 clamp(15px, 1.35vw, 21px)/1.75 'Shippori Mincho B1', serif; text-shadow: 0 2px 14px #000; }
+.side ol { margin: 0; padding: 0; list-style: none; }
+.side li {
+  position: relative; isolation: isolate; border-top: 1px solid rgba(238, 234, 246, .14); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+.side a { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; padding: 11px 8px; color: inherit; text-decoration: none; }
+.side li:last-child { border-bottom: 1px solid rgba(238, 234, 246, .14); }
+.side li::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, transparent, rgba(150, 8, 22, .75));
+  clip-path: polygon(0 46%, 30% 20%, 100% 0, 96% 60%, 100% 100%, 34% 78%); transform: scaleX(0); transform-origin: right; transition: transform .35s cubic-bezier(.7, 0, .2, 1);
+}
+.side li:hover { transform: translateX(-8px); }
+.side li:hover::before { transform: none; }
+.side a > span { grid-row: span 2; font-size: 28px; color: var(--blood); text-shadow: 0 0 16px rgba(227, 36, 43, .7); }
+.side strong { font: 800 17px/1.2 'Shippori Mincho B1', serif; letter-spacing: .3em; text-transform: uppercase; }
+.side small { grid-column: 2; font-size: 11px; letter-spacing: .08em; color: var(--dim); }
+
+/* ── landing dressing ─────────────────────────────────────── */
+/* soft ink behind both columns so type never fights the fire */
+.hero, .side { isolation: isolate; }
+.hero::before, .side::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -70px -90px; background: radial-gradient(closest-side, rgba(4, 3, 9, .88), rgba(4, 3, 9, .6) 55%, transparent); }
+
+.seal { position: relative; width: 52px; height: 52px; }
+.lit header nav { padding: 3px 6px; border: 1px solid rgba(238, 234, 246, .16); background: rgba(4, 3, 9, .55); clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+.lit header .slash::after { display: none; }
+
+.tate { position: absolute; left: clamp(26px, 3.6vw, 60px); top: 116px; margin: 0; writing-mode: vertical-rl; font-size: 15px; letter-spacing: .5em; color: rgba(238, 234, 246, .42); }
+.tate::after { content: ''; display: block; width: 1px; height: 56px; margin: 14px auto 0; background: linear-gradient(var(--blood), transparent); }
+
+/* the name: an outlined echo behind solid ink, and a brush stroke under the family name */
+h1 i { display: inline-block; font-style: normal; transition: translate .3s cubic-bezier(.2, .8, .2, 1), color .3s; }
+h1 i:hover { translate: 0 -8px; color: #ff6a70; }
+h1 span { position: relative; width: max-content; text-shadow: 3px 3px 0 var(--ink), 5px 5px 0 rgba(227, 36, 43, .75), 0 0 34px rgba(155, 184, 255, .35); }
+h1 span + span { isolation: isolate; color: #fff; padding: 0 .16em; margin-left: -.04em; text-shadow: 3px 3px 0 var(--ink), 0 0 26px rgba(227, 36, 43, .6); }
+h1 span + span::before {
+  content: ''; position: absolute; z-index: -1; inset: .06em -.12em .08em -.06em; background: linear-gradient(95deg, var(--blood) 55%, #7c0713);
+  clip-path: polygon(0 18%, 7% 8%, 30% 12%, 52% 2%, 78% 9%, 100% 0, 94% 34%, 100% 46%, 92% 62%, 97% 92%, 68% 86%, 46% 100%, 22% 90%, 2% 96%, 6% 62%);
+}
+.episode span { padding: 4px 10px 5px; background: var(--blood); color: #fff; transform: skewX(-10deg); box-shadow: 4px 4px 0 var(--ink); }
+.role { color: var(--ash); }
+
+/* statement in a manga caption box */
+.quote {
+  position: relative; margin-bottom: 22px; padding: 20px 24px; border: 1px solid rgba(238, 234, 246, .5); text-align: left; font-size: clamp(14px, 1.2vw, 19px);
+  background: rgba(7, 5, 12, .86); box-shadow: 8px 8px 0 rgba(227, 36, 43, .85);
+}
+.quote::before { content: '“'; position: absolute; left: 12px; top: -26px; font-size: 58px; line-height: 1; color: var(--blood); text-shadow: 3px 3px 0 var(--ink); }
+
+/* chapters as ink plates */
+.side li, .side li:last-child { margin-top: 10px; border: 0; background: rgba(7, 5, 12, .84); box-shadow: inset 0 0 0 1px rgba(238, 234, 246, .2); transform: skewX(-6deg); transition: translate .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; }
+.side li::before { clip-path: none; background: linear-gradient(90deg, rgba(124, 7, 19, .55), var(--blood)); transform-origin: left; }
+.side li:hover { transform: skewX(-6deg); translate: -12px 0; box-shadow: inset 0 0 0 1px var(--ash), 6px 6px 0 var(--ink); }
+.side a { grid-template-columns: 52px 1fr auto; padding: 0 14px 0 0; min-height: 56px; }
+.side a > span { align-self: stretch; display: grid; place-items: center; background: var(--blood); color: #fff; text-shadow: 2px 2px 0 var(--ink); }
+.side small { grid-column: 2; }
+.side li:hover small { color: var(--ash); }
+.side b { grid-column: 3; grid-row: 1 / span 2; font-weight: 500; font-size: 18px; color: var(--blood); transition: translate .3s, color .3s; }
+.side li:hover b { color: #fff; translate: 5px 0; }
+
+/* brush-struck title cards during the film */
+.sfx { position: fixed; z-index: 3; pointer-events: none; opacity: 0; line-height: 1; }
+.sfx-rumble { right: 9vw; top: 14vh; font-size: clamp(60px, 9vw, 150px); color: transparent; -webkit-text-stroke: 1px rgba(155, 184, 255, .8); text-shadow: 0 0 40px rgba(155, 184, 255, .5); }
+.sfx-fwoosh { left: 6vw; top: 50%; translate: 0 -50%; writing-mode: vertical-rl; font-size: clamp(70px, 11vw, 190px); color: var(--ash); text-shadow: 0 0 20px var(--blood), 0 0 70px var(--blood), 4px 4px 0 var(--ink); }
+
+/* cinema bars for the opening shot */
+.bar { position: fixed; z-index: 3; left: 0; right: 0; height: 7vh; background: #000; pointer-events: none; }
+.bar-top { top: 0; transform-origin: top; }
+.bar-bottom { bottom: 0; transform-origin: bottom; }
+
+.skip-intro, .replay { position: absolute; right: clamp(14px, 2.6vw, 44px); bottom: 72px; z-index: 4; }
+.skip-intro { position: fixed; }
+.cue { position: absolute; left: 50%; bottom: 0; translate: -50% 0; margin: 0; padding-bottom: 46px; font-size: 10px; letter-spacing: .5em; text-transform: uppercase; color: var(--dim); opacity: 0; transition: opacity .6s; }
+.cue::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 1px; height: 36px; background: linear-gradient(var(--blood), transparent); animation: drip 1.6s cubic-bezier(.7, 0, .2, 1) infinite; }
+.is-done .cue { opacity: 1; }
+@keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 55% { transform: scaleY(1); transform-origin: top; } 56% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+[hidden] { display: none !important; }
+
+/* no WebGL: the painting as a plain backdrop, everything readable */
+.no-gl .stage { display: none; }
+.no-gl .lit { background: url('/avatar.webp') center top / auto 100% no-repeat; }
+.no-gl .lit { -webkit-mask-image: none; mask-image: none; }
+
+@media (max-height: 700px) and (min-aspect-ratio: 9/10) {
+  .quote { margin-bottom: 16px; font-size: 14px; }
+  .side a { padding: 6px 8px; }
+  .side small { display: none; }
+}
+
+/* phone: a film poster — him above, title over the dark of his coat */
+@media (max-aspect-ratio: 9/10) {
+  .lit::before { content: ''; position: absolute; inset: 46% 0 0; background: linear-gradient(transparent, rgba(4, 3, 9, .82) 42%, var(--ink)); }
+  .lit header { top: 14px; left: 16px; right: 6px; }
+  .seal { width: 36px; height: 36px; font-size: 12px; }
+  .lit header nav { gap: 0; }
+  .lit header .slash { font-size: 10px; letter-spacing: .2em; padding: 9px 10px; }
+  .hero { left: 20px; right: 20px; bottom: 250px; max-width: none; text-align: center; }
+  .episode { justify-content: center; margin-bottom: 10px; font-size: 10px; }
+  .episode::after { display: none; }
+  h1 { font-size: 12vw; }
+  h1 span { display: inline-block; margin: 0 .14em; }
+  .role { justify-content: center; margin-top: 10px; font-size: 9px; letter-spacing: .24em; }
+  .side { left: 20px; right: 20px; bottom: 62px; width: auto; }
+  .quote { margin: 0 0 14px; padding: 0; border: 0; text-align: center; font-size: 12px; line-height: 1.6; }
+  .side ol { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .side li { border-bottom: 1px solid rgba(238, 234, 246, .14); }
+  .side a { grid-template-columns: 1fr; justify-items: center; row-gap: 3px; padding: 8px 0; }
+  .side a > span { grid-row: auto; font-size: 20px; }
+  .side strong { font-size: 12px; letter-spacing: .22em; }
+  .side small { display: none; }
+  .cue { display: none; }
+  .skip-intro, .replay { bottom: 10px; right: 50%; translate: 50% 0; white-space: nowrap; }
+}
+
+@media (max-height: 760px) and (min-aspect-ratio: 9/10) {
+  .tate { display: none; }
+  .quote { padding: 12px 16px; margin-bottom: 8px; }
+  .side li, .side li:last-child { margin-top: 6px; }
+  .side a { min-height: 40px; }
+}
+@media (max-aspect-ratio: 9/10) {
+  .tate { display: none; }
+  .hero::before, .side::before { display: none; }
+  .lit header nav { border: 0; background: none; padding: 0; }
+  h1 span { width: auto; }
+  .quote { padding: 0; margin-bottom: 14px; border: 0; background: none; box-shadow: none; text-align: center; font-size: 12px; }
+  .quote::before { display: none; }
+  .side li, .side li:last-child { margin: 0; }
+  .side ol { gap: 8px; }
+  .side a { grid-template-columns: 1fr; padding: 0 0 8px; row-gap: 6px; min-height: 0; }
+  .side a > span { padding: 4px 0; grid-row: auto; justify-self: stretch; }
+  .side b { display: none; }
+}
