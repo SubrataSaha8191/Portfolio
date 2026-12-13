@@ -10,7 +10,7 @@ import { arsenal, path, projects } from '../../data/content';
 import { heroAt, worldAt, SHOTS, shotAt, MARKS } from '../story';
 
 const WIPE = { lines: 1, sand: 2, flash: 3 };
-const BLEND = 0.24; // how many beats a cut takes
+const CUT_SECONDS = 0.6; // a change of shot plays on the clock, so it always finishes, even if the scroll stops
 
 function compositeMaterial() {
   return new THREE.ShaderMaterial({
@@ -40,14 +40,7 @@ function compositeMaterial() {
           vec3 b = grab(tB, uv, ca);
           if (uType < .5) col = mix(col, b, step(.5, uMix));
           else if (uType < 1.5) {
-            // engraved vertical lines sweep across, each strip on its own clock
-            float strip = floor(gl_FragCoord.x / (5.0 * uPx));
-            float th = hash(vec2(strip, 3.1)) * .6 + uv.x * .4;
-            float e = uMix * 1.25 - .12;
-            float m = step(th, e);
-            float edge = 1.0 - smoothstep(0.0, .05, abs(e - th));
-            col = mix(col, b, m);
-            col = mix(col, vec3(.05, .035, .02), edge * .9);
+            col = mix(col, b, smoothstep(0.0, 1.0, uMix)); // a soft dissolve from one shot into the next
           } else if (uType < 2.5) {
             // sand: grains blow away from the old frame, burning gold at the edge
             // soft drifts of sand, no pixel-sized grains, with a thin warm edge
@@ -70,6 +63,9 @@ function compositeMaterial() {
   });
 }
 
+// let the page paint and animate between two heavy build steps (the timeout covers a hidden tab, where frames stop)
+const breathe = () => new Promise((done) => { requestAnimationFrame(() => setTimeout(done)); setTimeout(done, 120); });
+
 export async function createWorld(canvas, { onProgress = () => {} } = {}) {
   let gl2 = true;
   let renderer;
@@ -85,7 +81,7 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
 
   // progress: fonts, the body, then each place as it is built
   let done = 0;
-  const steps = 7;
+  const steps = 8;
   const tick = (n = 1) => { done += n; onProgress(Math.min(done / steps, 1)); };
   const [gltf] = await Promise.all([
     loadBody((e) => { if (e.total) onProgress(Math.min((done + e.loaded / e.total) / steps, 1)); }),
@@ -97,6 +93,7 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
   const torches = createTorches();
   const sky = createSky();
   scene.add(sky);
+  await breathe();
   const plateau = buildPlateau();
   scene.add(plateau);
   // two standing torches at the door
@@ -112,12 +109,15 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
   opening.position.set(0, LAYOUT.pyramid.top + 0.02, LAYOUT.pyramid.half);
   plateau.add(opening);
   tick();
+  await breathe();
   const corridor = buildCorridor(torches, path);
   scene.add(corridor.group);
   tick();
+  await breathe();
   const hall = buildHall(torches, arsenal);
   scene.add(hall.group);
   tick();
+  await breathe();
   const sanctum = buildSanctum(torches, projects);
   scene.add(sanctum.group);
   const capstone = buildCapstone();
@@ -127,7 +127,9 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
   const motes = createMotes();
   scene.add(motes);
 
+  await breathe();
   const hero = createPharaoh(gltf, scene);
+  await breathe();
   // the far end of the gallery is dark until the hall is built, so no sky or sand shows through it
   const endCap = new THREE.Mesh(new THREE.PlaneGeometry(LAYOUT.corridor.half * 2 + 0.4, LAYOUT.corridor.wall + 2), new THREE.MeshBasicMaterial({ color: 0x050302 }));
   endCap.position.set(0, (LAYOUT.corridor.wall + 2) / 2 - 0.3, LAYOUT.corridor.z1 - 0.02);
@@ -162,10 +164,12 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
 
   const views = trackViews(scene);
   const camA = new THREE.PerspectiveCamera(45, 1, 0.08, 4200);
-  if (location.search.includes("dbg")) window.__giza = { scene, camA, THREE, LAYOUT };
+  if (location.search.includes("dbg")) window.__giza = { scene, camA, THREE, LAYOUT, renderer };
   const camB = camA.clone();
 
-  const rtOpts = { samples: gl2 ? 4 : 0, type: THREE.UnsignedByteType, depthBuffer: true };
+  // phones: fewer samples and pixels, one fixed sharpness, so they hold their frame rate
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const rtOpts = { samples: gl2 ? (touch ? 2 : 4) : 0, type: THREE.UnsignedByteType, depthBuffer: true };
   const rtA = new THREE.WebGLRenderTarget(1, 1, rtOpts);
   const rtB = new THREE.WebGLRenderTarget(1, 1, rtOpts);
   const composite = compositeMaterial();
@@ -178,9 +182,15 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
   // ── sizing and quality ───────────────────────────────────
   let quality = 1, sharp = false; // sharp: first person, where only the hands are drawn, so the pixels go to the world
   let width = 1, height = 1;
+  let sized = '';
   const resize = () => {
-    width = window.innerWidth; height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, sharp ? 2 : 1.5) * (sharp ? Math.max(quality, 0.9) : quality);
+    // the canvas is 100vh, which a phone's address bar does not change; only rebuild the buffers when something really did
+    width = canvas.clientWidth || window.innerWidth; height = canvas.clientHeight || window.innerHeight;
+    const cap = touch ? 1.25 : sharp ? 2 : 1.5;
+    const dpr = Math.min(window.devicePixelRatio || 1, cap) * (sharp && !touch ? Math.max(quality, 0.9) : quality);
+    const key = `${width}x${height}@${dpr}`;
+    if (key === sized) return;
+    sized = key;
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     const w = Math.round(width * dpr), h = Math.round(height * dpr);
@@ -197,7 +207,8 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
     if (frameTimes.length < 50) return;
     const avg = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
     frameTimes.length = 0;
-    if (avg > 25 && quality > 0.75) { quality = Math.max(0.75, quality - 0.15); resize(); }
+    const floor = touch ? 0.65 : 0.75;
+    if (avg > (touch ? 21 : 25) && quality > floor) { quality = Math.max(floor, quality - 0.15); resize(); }
     else if (avg < 13 && quality < 1) { quality = Math.min(1, quality + 0.1); resize(); }
   };
 
@@ -248,6 +259,7 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
 
   const ndc = new THREE.Vector3(), carry = new THREE.Vector3(), Y_UP = new THREE.Vector3(0, 1, 0);
   const sway = { v: new THREE.Vector3(), s: new THREE.Vector3(), last: new THREE.Vector3() };
+  const cut = { shot: -1, from: null, t: 0 };
   function frame(s, dt, time, { still = false, pointer = null, charge = 0 } = {}) {
     look.x = pointer && !still ? pointer.x : 0; look.y = pointer && !still ? pointer.y : 0;
     shared.uTime.value = still ? 0 : time;
@@ -422,9 +434,15 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
     const local = (sh) => (s - sh.at) / (sh.to - sh.at);
     place(camA, shot, local(shot), hs);
     let mix = 0, type = 0, other = null;
-    const next = SHOTS[i + 1];
-    if (next?.cut && s > next.at - BLEND / 2) { other = next; mix = (s - (next.at - BLEND / 2)) / BLEND; type = WIPE[next.cut]; }
-    else if (shot.cut && s < shot.at + BLEND / 2 && i > 0) { other = SHOTS[i - 1]; mix = 0.5 + (s - shot.at) / BLEND; type = WIPE[shot.cut]; }
+    if (i !== cut.shot) {
+      cut.from = cut.shot >= 0 && !still && SHOTS[i].cut ? SHOTS[cut.shot] : null;
+      cut.t = 0; cut.shot = i;
+    }
+    if (cut.from) {
+      cut.t += Math.min(dt, 0.05) / CUT_SECONDS;
+      if (cut.t >= 1) cut.from = null;
+      else { other = cut.from; mix = cut.t; type = WIPE[SHOTS[i].cut]; }
+    }
     // the visitor's light, a couple of metres into the scene under the cursor
     const dark = indoor > 0.5 && ws.region !== 'summit' && pointer;
     lamp.heat += ((dark ? 0.6 + (mode === 'fire' ? charge * 0.5 : 0) : 0) - lamp.heat) * Math.min(dt * 6, 1);
@@ -435,10 +453,9 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
     torches.apply(camA, time);
 
     if (other && mix > 0 && mix < 1) {
-      // A is whichever shot comes first in the film
-      const first = other === next ? shot : other, second = other === next ? next : shot;
-      place(camA, first, local(first), hs);
-      place(camB, second, local(second), hs);
+      // A is the shot being left, B the one arriving
+      place(camA, other, local(other), hs);
+      place(camB, shot, local(shot), hs);
       renderer.setRenderTarget(rtA); renderer.render(scene, camA);
       renderer.setRenderTarget(rtB); renderer.render(scene, camB);
       composite.uniforms.uMix.value = mix;
@@ -461,5 +478,31 @@ export async function createWorld(canvas, { onProgress = () => {} } = {}) {
   }
 
   const modeAt = (s) => { const ws = worldAt(s); const z = heroAt(s).pos.z; return ws.region === 'summit' || z < 0.8 ? 'wind' : ws.power > 0.3 ? 'power' : 'fire'; };
+  // warm up behind the preloader: compile every shader and send every texture to the card now,
+  // so no chamber makes the film hitch the first time it is walked into
+  const warm = async () => {
+    const hidden = [], culled = [];
+    scene.traverse((o) => {
+      if (!o.visible) { hidden.push(o); o.visible = true; }
+      if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; }
+    });
+    try {
+      await renderer.compileAsync(scene, camA);
+      await renderer.compileAsync(post, orthoCam);
+      const textures = new Set();
+      scene.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const u of Object.values(m.uniforms ?? {})) if (u?.value?.isTexture && u.value.image) textures.add(u.value); });
+      let n = 0;
+      for (const t of textures) { renderer.initTexture(t); if (++n % 4 === 0) await breathe(); }
+      await breathe();
+      renderer.setRenderTarget(rtA); renderer.render(scene, camA);
+      renderer.setRenderTarget(null);
+    } finally {
+      hidden.forEach((o) => { o.visible = false; });
+      culled.forEach((o) => { o.frustumCulled = true; });
+    }
+  };
+  await warm();
+  tick();
+
   return { frame, resize, renderer, modeAt, get quality() { return quality; } };
 }

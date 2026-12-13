@@ -441,9 +441,12 @@ export function createPharaoh(gltf, scene) {
         // the mouth sits under the muzzle, where the jaw meets it; it moves with the tilted head
         // the cup's lip goes to the tip of the muzzle, just under the nose, and it is tipped up high, base raised
         mouth.set(0, HY - 0.036, 0.245).applyMatrix4(headBind).applyMatrix4(bone.Head.matrixWorld);
-        // the cup (0.3 tall, stem 0.09 below the fist) leans its rim back to the lips: work out where the fist must be
+        // the cup (0.3 tall, stem 0.09 below the fist) leans its rim back to his mouth: work out where the fist must be
         tmp.copy(up).addScaledVector(fwd, -1.8 * drink).normalize();
-        mouth.addScaledVector(fwd, 0.035).addScaledVector(tmp, -0.29).add(d1.set(0, 0.09, 0)).addScaledVector(across, -0.015);
+        // people drink from the lower edge of the rim, not the middle of the opening: that edge (the one tipped
+        // towards him, 0.097 out from the axis and 0.295 up the cup) is what meets his mouth
+        d1.copy(tmp).multiplyScalar(tmp.y).sub(up).normalize(); // straight down, flattened into the plane of the rim
+        mouth.addScaledVector(fwd, 0.04).addScaledVector(d1, -0.097).addScaledVector(tmp, -0.295).add(d1.set(0, 0.09, 0)).addScaledVector(across, -0.015);
         reachTo('Right', mouth, pole.copy(across).multiplyScalar(-0.8).add(V(0, -1, 0)), drink);
       }
       if (lift > 0.001) turn(bone.Spine2, across, -lift * 0.12);

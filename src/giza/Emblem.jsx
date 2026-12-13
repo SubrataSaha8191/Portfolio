@@ -3,7 +3,7 @@
 const RAYS = Array.from({ length: 48 }, (_, i) => i);
 const COURSES = [0, 1, 2, 3, 4, 5];
 
-export default function Emblem({ progress = 1, small = false }) {
+export default function Emblem({ progress = 1, small = false, seal = false }) {
   const p = (from, to) => Math.min(Math.max((progress - from) / (to - from), 0), 1);
   const draw = (k) => ({ strokeDasharray: 1, strokeDashoffset: 1 - k });
   if (small) {
@@ -17,7 +17,7 @@ export default function Emblem({ progress = 1, small = false }) {
     );
   }
   return (
-    <svg className="emblem" viewBox="0 0 600 600" aria-hidden="true">
+    <svg className="emblem" viewBox={seal ? '60 20 480 480' : '0 0 600 600'} aria-hidden="true">
       <defs>
         <path id="ring" d="M300,300 m-232,0 a232,232 0 1,1 464,0 a232,232 0 1,1 -464,0" />
       </defs>
@@ -29,9 +29,13 @@ export default function Emblem({ progress = 1, small = false }) {
           return <line key={i} pathLength="1" style={draw(k)} x1={300 + Math.cos(a) * r0} y1={232 + Math.sin(a) * r0} x2={300 + Math.cos(a) * r1} y2={232 + Math.sin(a) * r1} />;
         })}
       </g>
-      <circle cx="300" cy="300" r="262" pathLength="1" style={draw(p(0, 0.4))} className="thin" />
-      <circle cx="300" cy="300" r="250" pathLength="1" style={draw(p(0.05, 0.45))} />
-      <text className="ring-text" style={{ opacity: p(0.4, 0.7) }}><textPath href="#ring" startOffset="0">ANNUIT COEPTIS · NOVUS ORDO CODICIS · ANNO MMXXVI · </textPath></text>
+      {!seal && (
+        <g>
+          <circle cx="300" cy="300" r="262" pathLength="1" style={draw(p(0, 0.4))} className="thin" />
+          <circle cx="300" cy="300" r="250" pathLength="1" style={draw(p(0.05, 0.45))} />
+          <text className="ring-text" style={{ opacity: p(0.4, 0.7) }}><textPath href="#ring" startOffset="0">ANNUIT COEPTIS · NOVUS ORDO CODICIS · ANNO MMXXVI · </textPath></text>
+        </g>
+      )}
       {/* the base: unfinished, course by course */}
       <path pathLength="1" style={draw(p(0.1, 0.55))} d="M130 470 L230 300 L370 300 L470 470 Z" />
       {COURSES.map((i) => {
