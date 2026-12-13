@@ -95,7 +95,7 @@ const reach = track([[10.15, 0], [10.5, 1], [10.75, 1], [11.0, 0]], 'reach');
 const cup = track([[36.55, 0], [36.85, 1], [38.15, 1], [38.5, 0]], 'cup');
 const drink = track([[37.4, 0], [37.75, 1], [38.0, 1], [38.25, 0]], 'drink');
 const spread = track([[38.4, 0], [39.1, 1], [40.3, 1], [40.6, 0.2], [42.0, 0.25], [M.way + 0.2, 0.25], [M.way + 0.7, 1], [M.summit + 0.6, 1], [M.summit + 1.1, 0]], 'spread');
-const lift = track([[38.5, 0], [39.6, 0.95], [41.0, 0.75], [43.1, 0.55], [M.way + 0.3, 0.55], [M.shaft, 6], [M.summit, 72]], 'lift');
+const lift = track([[38.5, 0], [39.6, 0.95], [40.5, 1.65], [41.9, 1.65], [43.1, 0.55], [M.way + 0.3, 0.55], [M.shaft, 6], [M.summit, 72]], 'lift');
 const eyes = track([[M.eyes - 0.06, 0], [M.eyes + 0.02, 1.6], [M.eyes + 0.3, 1]], 'eyes');
 const palmKeys = [[40.6, 0], [40.95, 1], [41.6, 1], [41.9, 0], [43.0, 0]];
 STELA_AT.forEach((s) => palmKeys.push([s + 0.05, 0.2], [s + 0.3, 1], [s + 0.7, 1], [s + 0.95, 0.2]));
@@ -237,7 +237,7 @@ export const SHOTS = [
     cam: (t, h) => ({ pos: h.p.clone().add(rotY(V(0, 0.35, lerp(2.4, 3.2, t)), lerp(0.35, 2.5, t))), look: h.head.clone().add(V(0, -0.1, 0)), fov: 46 }),
   },
   // ACT IV: the sanctum and the summit
-  { at: M.doors, cut: 'lines', cam: (t, h) => ({ pos: h.p.clone().add(V(0.9, 0.5, -2.6)), look: V(0, 2.8, 70.3), fov: 50 }) },
+  { at: M.doors, cut: 'lines', cam: fixed(V(1.7, 2.35, 62.6), V(-0.2, 2.25, 70.3), 54) }, // from behind: all of him, floating clear above the altar as the doors part
   { at: M.sanctum, cut: 'lines', cam: pov(-0.02, 66) },
   { at: M.way, cut: 'lines', cam: (t, h) => ({ pos: V(1.4, 1.1, sc - 2.0), look: h.head.clone(), fov: 60 }) },
   { at: M.shaft, cut: 'lines', cam: (t, h) => ({ pos: h.head.clone().add(V(0.7, 3.2, 0.5)), look: h.head.clone(), fov: 58 }) },

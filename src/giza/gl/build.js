@@ -131,9 +131,9 @@ export function cloth(cols, rows, length, width, taper, material) {
           d.copy(p).sub(old[i]).multiplyScalar(0.972);
           old[i].copy(p);
           p.add(d);
-          p.y -= (7 - lift * 20) * h * h;
+          p.y -= (7 - Math.min(lift, 1) * 0.5) * h * h; // floating, it still hangs: it drifts but never flies up over him
           // the wind streams the cloak out behind him and lifts its hem, but never tears it off his shoulders
-          const gust = Math.min(wind, 1.1) * (0.65 + 0.35 * Math.sin(time * 3.4 + (i % cols) * 0.8 + Math.floor(i / cols) * 0.5));
+          const gust = Math.min(wind, 1.1 - Math.min(lift, 1) * 0.85) * (0.65 + 0.35 * Math.sin(time * 3.4 + (i % cols) * 0.8 + Math.floor(i / cols) * 0.5));
           p.addScaledVector(back, (1.1 + gust * 6) * h * h);
           p.x += Math.sin(time * 2.6 + i * 0.6) * gust * 1.1 * h * h;
           p.y += gust * gust * 1.1 * h * h;
