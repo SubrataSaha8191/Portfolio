@@ -380,7 +380,7 @@ export function createPharaoh(gltf, scene) {
       // steps are tied to the ground he covers: one full cycle (two steps) per STRIDE metres, so his feet
       // never slide, and when the scroll stops he settles into a stand instead of freezing mid-stride
       if (speed > 0.3) gait.on = true; else if (speed < 0.08) gait.on = false;
-      gait.w += ((gait.on ? 1 : 0) - gait.w) * (1 - Math.exp(-dt * (gait.on ? 4 : 2.2)));
+      gait.w += ((gait.on ? clamp((speed - 0.05) / 0.55, 0.3, 1) : 0) - gait.w) * (1 - Math.exp(-dt * (gait.on ? 4 : 2.2)));
       const w = gait.w * gait.w * (3 - 2 * gait.w);
       walk.setEffectiveWeight(w);
       idle.setEffectiveWeight(1 - w);

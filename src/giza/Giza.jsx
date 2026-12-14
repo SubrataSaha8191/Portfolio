@@ -7,6 +7,7 @@ import Emblem from './Emblem';
 import { carvePortrait } from './carve';
 import Decrypt from './Decrypt';
 import SoundWave from './SoundWave';
+import { follow } from './follow';
 
 const TALLY = 24; // the marks cut into the wall as it loads
 const LORE = ['Breaking the seal', 'Reading the stones', 'Lighting the torches', 'The eye opens'];
@@ -111,7 +112,7 @@ export default function Giza() {
 
   // smooth scroll, locked until the gate is passed
   useEffect(() => {
-    const l = new Lenis({ lerp: 0.1, wheelMultiplier: 0.55, touchMultiplier: 0.9 });
+    const l = new Lenis({ lerp: 0.075, wheelMultiplier: 0.55, touchMultiplier: 0.9 });
     lenis.current = l;
     let raf;
     const loop = (t) => { l.raf(t); raf = requestAnimationFrame(loop); };
@@ -132,7 +133,7 @@ export default function Giza() {
     const works = [...el.querySelectorAll('.work')];
     const reveal = el.querySelector('.reveal');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let film = -1;
+    const body = { at: -1, v: 0 };
     let raf, last = performance.now(), lastShot = -1, lastCap = null, lastDoors = 0, lastS = -1;
     // one beat in pixels, taken from the track's own height (laid out in vh), so it holds still when a phone's address bar slides
     const track = el.querySelector('.track');
@@ -186,20 +187,14 @@ export default function Giza() {
       last = now;
       const y = window.scrollY;
       const target = Math.min(Math.max(WALK ? WALK[0] + (WALK[1] - WALK[0]) * Math.min(Math.max((now - WALK_T0) / (WALK[2] || 7000), 0), 1) : DEBUG_S !== null && DEBUG_S >= 0 ? DEBUG_S : y / unit(), 0), LENGTH);
-      // The scroll sets where the film should be; the film walks there at a man's pace. However hard the
-      // wheel is spun he never sprints, and a long jump (the menu, skip) still catches up quickly.
-      if (film < 0 || DEBUG_S !== null || reduced || phase !== 'story') film = target;
+      // The scroll sets where the film should be; the film glides there with momentum (see follow.js)
+      if (body.at < 0 || DEBUG_S !== null || reduced || phase !== 'story') { body.at = target; body.v = 0; }
       else {
-        const a = heroAt(film).pos, b = heroAt(Math.min(film + 0.05, LENGTH)).pos;
+        const a = heroAt(body.at).pos, b = heroAt(Math.min(body.at + 0.05, LENGTH)).pos;
         const metresPerBeat = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / 0.05;
-        const pace = metresPerBeat > 0.3 ? Math.min(Math.max(2.4 / metresPerBeat, 0.3), 1.1) : 0.9;
-        const gap = target - film;
-        // close the gap briskly after a swipe, easing in as it arrives, but never faster than a quick stride
-        const quick = metresPerBeat > 0.3 ? Math.min(Math.max(4.2 / metresPerBeat, 0.8), 2.6) : 2;
-        const rate = Math.min(Math.max(pace, Math.abs(gap) * 1.7), quick) + Math.max(0, Math.abs(gap) - 2.5) * 2.2;
-        film += Math.sign(gap) * Math.min(Math.abs(gap), rate * dt);
+        follow(body, target, dt, metresPerBeat > 0.3 ? Math.min(Math.max(4.2 / metresPerBeat, 0.8), 2.6) : 2);
       }
-      const s = film;
+      const s = body.at;
       // set only where it is read, and only when it changes: restyling the whole page every frame is costly on phones
       const sNow = Math.min(s, 1).toFixed(3);
       if (sNow !== shownS) { shownS = sNow; cue?.style.setProperty('--s', sNow); }

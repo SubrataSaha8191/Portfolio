@@ -22,6 +22,28 @@ const track = (keys, name = '') => {
     return keys[keys.length - 1][1];
   };
 };
+// like track, for where he walks: it flows through a waypoint instead of halting at each one, stands still only
+// where two keys hold the same value, and never strays outside the values of the two keys it is between
+const flow = (keys) => {
+  const d = keys.slice(1).map(([s, v], i) => (s - keys[i][0] > 1e-6 ? (v - keys[i][1]) / (s - keys[i][0]) : 0));
+  const m = keys.map((_, i) => {
+    if (i === 0 || i === keys.length - 1 || d[i - 1] * d[i] <= 0) return 0;
+    const h0 = keys[i][0] - keys[i - 1][0], h1 = keys[i + 1][0] - keys[i][0], w0 = 2 * h1 + h0, w1 = h1 + 2 * h0;
+    return (w0 + w1) / (w0 / d[i - 1] + w1 / d[i]);
+  });
+  return (s) => {
+    if (s <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) {
+      if (s <= keys[i][0]) {
+        const [s0, v0] = keys[i - 1], [s1, v1] = keys[i], h = s1 - s0;
+        if (h <= 0) return v1;
+        const t = (s - s0) / h, u = 1 - t;
+        return v0 * (1 + 2 * t) * u * u + m[i - 1] * h * t * u * u + v1 * t * t * (3 - 2 * t) - m[i] * h * t * t * u;
+      }
+    }
+    return keys[keys.length - 1][1];
+  };
+};
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ── where things are ───────────────────────────────────────────
@@ -55,11 +77,11 @@ PANEL_AT.forEach((s, i) => { zKeys.push([s, panels[i] - 2.5], [s + 0.8, panels[i
 zKeys.push([23.6, 27.5], [24.4, 29.8], [24.9, 31.2], [25.6, 31.2], [26.0, 32.0], [27.4, 33.6]);
 COLUMN_AT.forEach((s, i) => { zKeys.push([s, LAYOUT.hall.rows[i] - 2.1], [s + 0.75, LAYOUT.hall.rows[i] - 1.6]); });
 zKeys.push([33.8, 60], [35.0, 66.75], [36.2, 67.0], [41.9, 67.0], [42.7, 73.4], [43.1, sc - 0.6], [M.summit, sc - 0.6]);
-const heroZ = track(zKeys, 'z');
+const heroZ = flow(zKeys);
 const xKeys = [[8.9, 0], [10.0, -1.75], [M.threshold, -1.75], [12.95, -0.12], [13.5, 0], [14.2, -0.3], [14.5, -0.7], [15.4, -0.7], [16.4, 0], [24.4, 0], [24.9, -0.55], [25.6, -0.55], [26.4, 0], [27.4, 0], [COLUMN_AT[0], 1.2]];
 COLUMN_AT.forEach((s) => xKeys.push([s + 0.75, 1.2]));
 xKeys.push([33.6, 1.2], [35.0, -1.1], [35.9, -1.1], [36.2, 0]);
-const heroX = track(xKeys, 'x');
+const heroX = flow(xKeys);
 
 const gazeKeys = [[0, 0], [3.9, 0], [4.4, -0.35], [5.0, 0], [11.0, 0], [11.3, -0.75], [11.95, -0.75], [12.3, 0], [14.2, 0], [14.5, -0.75], [15.2, -0.75], [15.4, 0]];
 PANEL_AT.forEach((s, i) => {
