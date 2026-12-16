@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subrata Saha: The Uncrowned</title>
+<meta name="description" content="The portfolio of Subrata Saha, computer science student and builder of AI and systems software, told as a living comic.">
+<meta property="og:title" content="Subrata Saha: The Uncrowned"><meta property="og:description" content="A portfolio told as a living comic."><meta name="theme-color" content="#060906">
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml"><link rel="stylesheet" href="/src/style.css"><style>html{background:#060906}</style>
+</head>
+<body>
+<a class="skip" href="#relics">Skip to the projects</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+<header id="top"><a href="#cover" class="mark" aria-label="Subrata Saha, back to the cover">Saha</a>
+<nav id="menu" aria-label="Chapters"><a href="#origin" data-also="awaken citadel gate">Origin</a><a href="#forge">Forge</a><a href="#trials">Trials</a><a href="#relics">Relics</a><a href="#throne" data-also="vigil unmask">Throne</a><a href="#contact">Contact</a></nav>
+<button id="sound" type="button" aria-pressed="false" aria-label="Sound"><i></i><i></i><i></i><i></i></button></header>
+<i id="bar"></i>
+<main>
+<section id="cover" class="pin" style="--h:230vh"><div class="stick"><div class="panel full" data-shot="cover"></div>
+<h1 class="sr">Subrata Saha. The Uncrowned: a portfolio in one issue.</h1>
+<p class="masthead" aria-hidden="true">The Uncrowned</p><p class="issue">The making of a builder, in one issue</p>
+<div class="cap low left" data-voice="cover"><p class="say">They gave me no crown. Good. A gift can be taken back.</p></div></div></section>
+
+<section id="origin" class="page">
+<div class="panel a" data-shot="walk" data-drift=".05"></div><div class="panel b" data-shot="boots" data-drift=".22"></div>
+<div class="cap c1" data-voice="waste"><p class="say">I began with a machine, and one question. What moves inside it?</p></div>
+<div class="panel c" data-shot="profile" data-drift=".16"></div><div class="panel d" data-shot="kings" data-drift=".04"></div>
+<p class="rise aside">Kings are handed their crowns.<br>Look at what is left of them.</p></section>
+
+<section id="awaken" class="pin" style="--h:420vh" data-hold="Hold"><div class="stick"><div class="panel strip" data-shot="awaken"></div>
+<div class="cap step low left" data-in=".14" data-out=".46" data-voice="eyes"><p class="say">So I took it apart. Everything I am was built from the pieces.</p><button class="holdbtn" type="button">Hold to wake him</button></div>
+<div class="cap step low right" data-in=".70" data-out=".94" data-voice="awaken"><p class="say">You wanted to see what moves inside. Look.</p></div></div></section>
+
+<section id="citadel" class="pin" style="--h:260vh"><div class="stick"><div class="panel mid" data-shot="citadel"></div>
+<div class="cap step low right" data-in=".30" data-out=".84" data-voice="citadel"><p class="say">By day, a student of computer science. By night, this.</p><p class="fact">B.Tech, Computer Science and Engineering. Third year, RCC Institute of Information Technology.</p></div></div></section>
+
+<section id="gate" class="pin" style="--h:340vh" data-hold="Hold"><div class="stick"><div class="panel mid" data-shot="gate"></div>
+<div class="cap step low left" data-in=".16" data-out=".80" data-voice="gate"><p class="say">Every system is a locked door. Put your hand on it, and listen.</p><button class="holdbtn" type="button">Hold to open</button></div></div></section>
+
+<section id="forge" class="pin" style="--h:620vh" data-hold="Hold"><div class="stick"><div class="panel full" data-shot="forge"></div>
+<h2 class="big step" data-in="0" data-out=".11">The Forge</h2>
+<div class="cap step low left" data-in=".02" data-out=".28" data-voice="forge"><p class="say">Five fires feed this forge. I tend them all.</p></div>
+<ol id="fires"></ol></div></section>
+
+<section id="trials" class="pin" style="--h:560vh"><div class="stick"><div class="track">
+<header class="trial-head"><h2>The Trials</h2><div class="cap on" data-voice="trials"><p class="say">Iron is not proven in the forge. It is proven in the field.</p></div></header>
+<article class="trial"><div class="panel" data-shot="t1"></div><div class="cap on"><h3>The student</h3><p>B.Tech in Computer Science, third year, at RCCIIT. The fundamentals by day, and everything built on top of them by night.</p></div></article>
+<article class="trial dip"><div class="panel" data-shot="t2"></div><div class="cap on"><h3>Hult Prize</h3><p>Voyager: safety, demand and scam-detection models, wired into a FastAPI, Express and MongoDB stack.</p></div></article>
+<article class="trial"><div class="panel" data-shot="t3"></div><div class="cap on"><h3>Smart India Hackathon</h3><p>Agni Drishti: telling the heat of industry from the heat of wildfire, seen from orbit.</p></div></article>
+<article class="trial dip"><div class="panel" data-shot="t4"></div><div class="cap on"><h3>The internship</h3><p>LGPSM: authentication, QR invitations, email and WhatsApp delivery, and the testing behind them.</p></div></article>
+<article class="trial"><div class="panel" data-shot="t5"></div><div class="cap on"><h3>Open source</h3><p>FaceLock, OMEN and WEBGuard, released in the open with their limits written down.</p></div></article>
+</div></div></section>
+
+<section id="relics" class="pin" style="--h:980vh"><div class="stick"><div class="panel full" data-shot="relics"></div>
+<h2 class="sr">Projects</h2><div class="cap step low left intro" data-in="0" data-out=".04" data-voice="relics"><p class="say">Seven things I have made. Do not take my word for them. Pick them up.</p></div>
+<div id="relic-list"></div><div id="relic-dots" role="group" aria-label="Projects"></div></div></section>
+
+<section id="throne" class="pin" style="--h:360vh"><div class="stick"><div class="panel mid" data-shot="throne"></div>
+<div class="cap step low left" data-in=".14" data-out=".56" data-voice="throne"><p class="say">You expected a master on this throne. There is none. Only someone who does not stop.</p></div>
+<div class="cap step low right" data-in=".58" data-out=".93"><p>I build intelligent systems, and take apart the machinery underneath them: machine learning, agents, backends, and the Linux layer below it all.</p></div></div></section>
+
+<section id="vigil" class="pin" style="--h:320vh"><div class="stick"><div class="panel mid" data-shot="vigil"></div>
+<div class="cap step low left" data-in=".18" data-out=".60" data-voice="vigil"><p class="say">A mask is heavy. I have carried mine long enough.</p></div></div></section>
+
+<section id="unmask" class="pin" style="--h:400vh" data-hold="Hold"><div class="stick"><div class="panel mid" data-shot="unmask"></div>
+<div class="cap step low left" data-in=".12" data-out=".50" data-voice="mask"><p class="say">And the mask? The mask was only ever for the work.</p><button class="holdbtn" type="button">Hold to take it off</button></div>
+<h2 class="name step" data-in=".58" data-out="1" data-voice="name"><span>Subrata</span><span>Saha</span></h2>
+<div class="cap step low right" data-in=".64" data-out="1"><p class="say">I am not finished.</p></div></div></section>
+
+<section id="contact" class="page end"><div class="panel full" data-shot="leave"></div>
+<div class="final"><div class="cap" data-voice="contact"><p class="say">The next issue needs two names. Bring yours.</p></div>
+<a class="write rise" href="mailto:subratasaha8191@gmail.com">Write to me</a>
+<nav class="rise" aria-label="Elsewhere"><a href="https://github.com/SubrataSaha8191" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a><a href="https://www.linkedin.com/in/subrata-saha-568a9835a" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.2 0C.5 0 0 .5 0 1.2v13.6c0 .7.5 1.2 1.2 1.2h13.6c.7 0 1.2-.5 1.2-1.2V1.2C16 .5 15.5 0 14.8 0H1.2zM4.8 13.4H2.4V6h2.4v7.4zM3.6 5a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8zm9.8 8.4H11V9.8c0-.9 0-2-1.2-2s-1.4.9-1.4 1.9v3.7H6V6h2.3v1c.3-.6 1.100-1.200 2.300-1.200 2.400 0 2.900 1.600 2.900 3.700v3.900z"/></svg>LinkedIn</a><a href="mailto:subratasaha8191@gmail.com">subratasaha8191@gmail.com</a></nav>
+<p class="small"><span>Built by Subrata Saha</span><a href="https://github.com/SubrataSaha8191" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/subrata-saha-568a9835a" target="_blank" rel="noopener noreferrer">LinkedIn</a></p></div></section>
+</main>
+<div id="opening" role="dialog" aria-label="Enter"><div class="half"></div><div class="half r"></div><div class="inner"><p class="t1">The Uncrowned</p>
+<div id="load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<div class="choose"><button id="enter" type="button">Enter with sound</button><button id="quiet" type="button">Enter in silence</button></div></div></div>
+<div id="wipe" aria-hidden="true"></div><div id="cursor" aria-hidden="true"><span></span></div>
+<noscript><p style="padding:2rem;color:#eafbe4;font:20px serif">Subrata Saha, computer science student and builder. github.com/SubrataSaha8191</p></noscript>
+<script type="module" src="/src/main.js"></script>
+</body></html>
