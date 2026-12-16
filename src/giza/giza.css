@@ -24,23 +24,12 @@ a { color: inherit; }
 .decrypt { display: inline; }
 .dc-word { display: inline-block; white-space: pre; }
 .dc { position: relative; display: inline-block; }
-.dc-l { opacity: 0.16; transition: opacity 0.25s ease, filter 0.4s ease, text-shadow 0.6s ease; filter: blur(2px); }
+.dc-l { opacity: 0.16; transition: opacity 0.25s ease; }
 .dc-g { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -52%); font-family: 'Noto Sans Egyptian Hieroglyphs', serif; font-style: normal; font-weight: 400; font-size: 0.6em; line-height: 1; opacity: 0; color: var(--gold); transition: opacity 0.2s ease; pointer-events: none; }
 .dc.lit .dc-g { opacity: 0.85; }
-.dc.read .dc-l { opacity: 1; filter: none; text-shadow: 0 0 18px rgba(240, 200, 115, 0.0); animation: read-glow 0.9s ease; }
+.dc.read .dc-l { opacity: 1; }
 .dc.read .dc-g { opacity: 0; }
-@keyframes read-glow { 0% { color: var(--gold-2); text-shadow: 0 0 14px rgba(240, 200, 115, 0.8); } 100% { text-shadow: 0 0 0 transparent; } }
-.lore { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; width: 44%; margin: 16px auto 0; font-family: var(--veil); color: var(--gold); transition: opacity 0.6s ease; }
-.lore-line { font-size: clamp(13px, 1.8vmin, 17px); letter-spacing: 0.16em; }
-.lore-count { font-family: 'Cinzel', serif; font-weight: 700; font-size: clamp(11px, 1.3vmin, 13px); letter-spacing: 0.2em; color: rgba(217, 164, 65, 0.6); min-width: 4.5em; text-align: right; }
-.phase-gate .lore, .phase-title .lore { opacity: 0; }
-/* dust turning in the dark of the tomb */
-.dust { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.dust i { position: absolute; left: var(--x); bottom: -10px; width: 2px; height: 2px; border-radius: 50%; background: rgba(240, 200, 115, 0.55); animation: mote var(--d) linear var(--l) infinite; }
-.dust i:nth-child(3n) { width: 3px; height: 3px; background: rgba(240, 200, 115, 0.3); }
-@keyframes mote { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 0.8; } 100% { transform: translate(40px, -105vh); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .dust { display: none; } }
-.veil { position: fixed; inset: 0; z-index: 50; background: radial-gradient(ellipse 60% 55% at 50% 46%, #241809 0%, #120c06 55%, #070504 100%); display: grid; place-items: center; transition: opacity 1.4s ease 1.6s, visibility 0s linear 3s; }
+.veil { position: fixed; inset: 0; z-index: 50; background: var(--ink); display: grid; place-items: center; transition: opacity 1.4s ease 1.6s, visibility 0s linear 3s; }
 .phase-story .veil { opacity: 0; visibility: hidden; pointer-events: none; }
 .emblem { width: 100%; height: auto; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .emblem .thin { stroke-width: 1.2; }
@@ -48,20 +37,37 @@ a { color: inherit; }
 .emblem .rays line { stroke-width: 1; }
 .emblem .ring-text { fill: var(--gold); stroke: none; font-family: var(--veil); font-size: 16px; letter-spacing: 5px; }
 .emblem .cap { transition: transform 0.6s ease; }
-.emblem-wrap { position: absolute; width: min(64vmin, 540px); transition: transform 1.4s cubic-bezier(.7, 0, .2, 1), opacity 1.2s ease; }
-.loadline { position: relative; height: 1px; margin: 22px auto 0; width: 44%; background: rgba(217, 164, 65, 0.18); }
-.loadline i { position: absolute; inset: 0; background: var(--gold); transform-origin: left; transition: transform 0.3s ease; }
-.phase-gate .emblem-wrap, .phase-title .emblem-wrap { transform: scale(0.82); opacity: 0.16; }
-.phase-gate .loadline, .phase-title .loadline { opacity: 0; }
+/* the preloader: a name above, the seal in the middle, tally marks below. Flat, and whatever moves does so
+   by transform or opacity alone, which keeps running while the tomb is being built */
+.veil-mark { position: absolute; top: max(22px, 4vh); left: 0; right: 0; display: grid; justify-items: center; gap: 8px; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.42em; text-indent: 0.42em; text-transform: uppercase; color: var(--ivory); white-space: nowrap; }
+.seal { position: absolute; width: min(46vmin, 230px); aspect-ratio: 1; display: grid; place-items: center; }
+.seal .emblem { width: 76%; stroke-width: 5; }
+.seal .emblem .thin { stroke-width: 3; }
+.seal .emblem .rays line { stroke-width: 2.4; }
+.seal-ring { position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23d9a441'%3E%3Ccircle cx='100' cy='100' r='98' stroke-width='1'/%3E%3Ccircle cx='100' cy='100' r='91' stroke-width='6' stroke-dasharray='1.2 14.67'/%3E%3Ccircle cx='100' cy='100' r='84' stroke-width='1'/%3E%3C/svg%3E") center / contain no-repeat; animation: turn 30s linear infinite; will-change: transform; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.tally { position: absolute; left: 0; right: 0; bottom: max(30px, 7vh); display: grid; justify-items: center; gap: 16px; }
+.tally-marks { display: flex; gap: clamp(3px, 1.1vw, 7px); }
+.tally-marks i { width: 2px; height: 18px; background: var(--gold); opacity: 0.18; transition: opacity 0.25s linear; }
+.tally-marks i:nth-child(6n) { transform: rotate(-38deg) scaleY(1.25); }
+.tally-marks i.cut { opacity: 1; }
+.lore { margin: 0; display: flex; align-items: baseline; justify-content: center; gap: 14px; white-space: nowrap; font-family: var(--veil); color: var(--gold); }
+.lore-line { font-size: clamp(12px, 3.6vw, 16px); letter-spacing: 0.14em; }
+.lore-line .dc-l { opacity: 0.55; }
+.lore-count { font-family: 'Cinzel', serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; color: rgba(217, 164, 65, 0.7); }
+.seal, .veil-mark, .tally { transition: opacity 0.5s ease; }
+.phase-gate :is(.seal, .veil-mark, .tally), .phase-title :is(.seal, .veil-mark, .tally) { opacity: 0; }
 
 .gate { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
 .phase-gate .gate { opacity: 1; pointer-events: auto; }
 .phase-title .gate { opacity: 0; transition: opacity 0.6s ease; }
-.ask { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--veil); font-weight: 400; color: var(--ivory); font-size: clamp(2rem, 6.6vw, 6.4rem); line-height: 1; letter-spacing: 0.02em; top: 50%; transform: translateY(-50%); }
-.phase-gate .ask-1 { animation: split-up 1.6s cubic-bezier(.7, 0, .2, 1) 0.5s both; }
-.phase-gate .ask-2 { animation: split-down 1.6s cubic-bezier(.7, 0, .2, 1) 0.5s both; color: var(--gold); font-weight: 700; }
-@keyframes split-up { from { top: 50%; transform: translateY(-50%); } to { top: 4vh; transform: translateY(0); } }
-@keyframes split-down { from { top: 50%; transform: translateY(-50%); } to { top: calc(96vh - 1em); transform: translateY(0); } }
+.ask { position: absolute; left: 0; right: 0; margin: 0; text-align: center; white-space: nowrap; font-family: var(--veil); font-weight: 400; color: var(--ivory); font-size: clamp(1.3rem, min(7.2vw, 11vh), 6.4rem); line-height: 1; letter-spacing: 0.02em; }
+.ask-1 { top: 6vh; }
+.ask-2 { bottom: 6vh; }
+.phase-gate .ask-1 { animation: split-up 1.4s cubic-bezier(.7, 0, .2, 1) 0.3s both; }
+.phase-gate .ask-2 { animation: split-down 1.4s cubic-bezier(.7, 0, .2, 1) 0.3s both; color: var(--gold); font-weight: 700; }
+@keyframes split-up { from { transform: translateY(calc(44vh - 50%)); } to { transform: none; } }
+@keyframes split-down { from { transform: translateY(calc(-44vh + 50%)); } to { transform: none; } }
 .choices { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: clamp(14px, 3vw, 36px); }
 .choices button { font-family: var(--ui); font-weight: 500; font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ivory); border: 1px solid var(--line); padding: 17px 24px; min-width: 210px; transition: background 0.2s, color 0.2s; }
 .choices button:hover, .choices button:focus-visible { background: var(--ivory); border-color: var(--ivory); color: var(--ink); }
@@ -73,12 +79,15 @@ a { color: inherit; }
 @keyframes in-right { from { opacity: 0; transform: translateX(40px); } }
 @keyframes fade { from { opacity: 0; } }
 
-.title-card { position: absolute; text-align: center; opacity: 0; pointer-events: none; }
+.title-card { position: absolute; left: 0; right: 0; padding: 0 12px; text-align: center; white-space: nowrap; opacity: 0; pointer-events: none; }
 .phase-title .title-card, .phase-story .title-card { animation: title 3.2s ease both; }
-.title-card .pre { font-family: var(--ui); font-size: 12px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--gold); margin: 0 0 14px; }
-.title-card .big { font-family: var(--veil); font-weight: 700; font-size: clamp(2rem, 5.6vw, 5.2rem); letter-spacing: 0.03em; margin: 0; line-height: 1; color: var(--ivory); }
-.title-card .sub { font-family: var(--ui); font-weight: 300; letter-spacing: 0.08em; font-size: clamp(1.1rem, 2vw, 1.5rem); color: var(--muted); margin: 18px 0 0; }
-@keyframes title { 0% { opacity: 0; letter-spacing: 0.3em; } 25% { opacity: 1; } 70% { opacity: 1; letter-spacing: 0.02em; } 100% { opacity: 0; letter-spacing: 0; } }
+.title-card .pre { font-family: var(--ui); font-size: clamp(10px, 2.8vw, 12px); letter-spacing: 0.4em; text-transform: uppercase; color: var(--gold); margin: 0 0 14px; }
+.title-card .big { font-family: var(--veil); font-weight: 700; font-size: clamp(1.4rem, 7vw, 5.2rem); letter-spacing: 0.03em; margin: 0; line-height: 1; color: var(--ivory); }
+.title-card .sub { font-family: var(--ui); font-weight: 300; letter-spacing: 0.08em; font-size: clamp(0.8rem, 3.6vw, 1.5rem); color: var(--muted); margin: 18px 0 0; }
+@keyframes title { 0% { opacity: 0; transform: scale(1.06); } 25% { opacity: 1; } 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.98); } }
+/* narrow screens: the two ways in stack, each on one line */
+.choices button { white-space: nowrap; }
+@media (max-width: 600px) { .choices { flex-direction: column; } .choices button { width: min(78vw, 300px); } }
 
 /* ── chrome over the film ────────────────────────────────── */
 .top { position: fixed; z-index: 30; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 18px clamp(16px, 3vw, 36px); opacity: 0; pointer-events: none; transition: opacity 0.8s ease 1s; }
@@ -200,8 +209,8 @@ a { color: inherit; }
 /* motion off: the film still follows your scroll, without flourishes */
 @media (prefers-reduced-motion: reduce) {
   .ask, .choices button, .ankh, .title-card { animation: none !important; }
-  .phase-gate .ask-1 { top: 4vh; transform: none; }
-  .phase-gate .ask-2 { top: calc(96vh - 1em); transform: none; }
+  .phase-gate .ask-1 { animation: split-up 1.4s cubic-bezier(.7, 0, .2, 1) 0.3s both; }
+  .phase-gate .ask-2 { animation: split-down 1.4s cubic-bezier(.7, 0, .2, 1) 0.3s both; color: var(--gold); font-weight: 700; }
   .cap, .work { transition: opacity 0.2s; clip-path: none; }
   .cue span::after { animation: none; }
 }
@@ -229,3 +238,22 @@ a { color: inherit; }
 @media (pointer: fine) { .giza.phase-story { cursor: none; } .giza.phase-story :is(.work, .reveal, .top) { cursor: auto; } .giza.phase-story :is(button, a) { cursor: pointer; } }
 @media (pointer: coarse) { .cursor { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cursor { display: none; } }
+
+/* ── the scrollbar: a gilded rod in a dark groove, pyramid points at either end ── */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 14px; height: 14px; }
+  ::-webkit-scrollbar-track { background: var(--ink); border-left: 1px solid #4a3818; }
+  ::-webkit-scrollbar-thumb { min-height: 56px; border: 3px solid var(--ink); border-left-width: 4px; background: var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14' stroke='%231a130c' stroke-width='1.4'%3E%3Cpath d='M1 3h6M1 7h6M1 11h6'/%3E%3C/svg%3E") center no-repeat; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--gold-2); }
+  ::-webkit-scrollbar-button { display: none; }
+  ::-webkit-scrollbar-button:single-button { display: block; height: 14px; background: var(--ink) center / 10px 8px no-repeat; }
+  ::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8' fill='%23d9a441'%3E%3Cpath d='M5 0l5 8H0z'/%3E%3C/svg%3E"); }
+  ::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8' fill='%23d9a441'%3E%3Cpath d='M5 8L0 0h10z'/%3E%3C/svg%3E"); }
+  ::-webkit-scrollbar-button:horizontal { display: none; }
+}
+/* browsers without those parts (Firefox) take the colours alone */
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-width: thin; scrollbar-color: var(--gold) var(--ink); } }
+/* the sound switch: a live wave in place of words */
+.top .sound { display: grid; place-items: center; min-width: 76px; min-height: 40px; padding: 8px 14px; }
+.sound svg path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.top .sound:not([aria-pressed='true']) svg { opacity: 0.6; }

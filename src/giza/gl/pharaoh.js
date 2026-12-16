@@ -103,7 +103,7 @@ export function createPharaoh(gltf, scene) {
       return [[I(`${side}UpLeg`), (1 - knee) * (1 - hip)], [I(`${side}Leg`), knee * (1 - foot)], [I(`${side}Foot`), foot], [I('Hips'), hip]];
     };
     // quads that sweep out above the knee, a lean knee, calves that bulge at the back, a narrow ankle
-    wear(tube([[[x, 1.0, 0.01], 0.1, 0.1], [[x, 0.88, 0.016], 0.096, 0.1], [[x, 0.74, 0.02], 0.084, 0.09], [[x, 0.62, 0.016], 0.066, 0.07], [[x, 0.53, 0.008], 0.054, 0.056],
+    wear(tube([[[x, 1.0, 0.01], 0.068, 0.068], [[x, 0.88, 0.016], 0.072, 0.075], [[x, 0.74, 0.02], 0.072, 0.077], [[x, 0.62, 0.016], 0.066, 0.07], [[x, 0.53, 0.008], 0.054, 0.056],
       [[x, 0.46, -0.008], 0.056, 0.064], [[x, 0.38, -0.02], 0.062, 0.074], [[x, 0.3, -0.018], 0.054, 0.062], [[x, 0.2, -0.016], 0.04, 0.044], [[x, 0.12, -0.018], 0.034, 0.038], [[x, 0.07, -0.02], 0.038, 0.044]], { seg: 32, skin: leg }), C.skin);
     const toe = (p) => { const t = smooth(0.06, 0.12, p.z); return [[I(`${side}Foot`), 1 - t], [I(`${side}ToeBase`), t]]; };
     wear(tube([[[x, 0.05, -0.075], 0.01, 0.01], [[x, 0.06, -0.05], 0.046, 0.044], [[x, 0.05, 0.03], 0.048, 0.036], [[x, 0.03, 0.12], 0.044, 0.024], [[x, 0.022, 0.17], 0.016, 0.014]], { axis: 'z', skin: toe }), C.skin, 1.6);
@@ -157,7 +157,7 @@ export function createPharaoh(gltf, scene) {
   // ── shendyt: pleated linen kilt, gold belt, royal apron ──────────
   const skirt = (p, u, v) => {
     const sideL = smooth(-0.09, 0.09, p.x);
-    const hang = smooth(0.02, 0.6, v);
+    const hang = smooth(0.0, 0.42, v);
     return [[I('Hips'), 1 - hang * 0.9], [I('LeftUpLeg'), hang * 0.9 * sideL], [I('RightUpLeg'), hang * 0.9 * (1 - sideL)]];
   };
   wear(sheet(65, 12, (u, v) => {
@@ -165,7 +165,8 @@ export function createPharaoh(gltf, scene) {
     const flare = lerp(1, 1.55, v), pleat = 1 + Math.sin(a * 30) * 0.018 * (0.4 + v);
     const front = Math.max(0, Math.cos(a));
     const length = 0.44 - front * 0.05 + Math.max(0, -Math.cos(a)) * 0.02;
-    return V(Math.sin(a) * 0.166 * flare * pleat, 1.03 - v * length, 0.014 + Math.cos(a) * 0.126 * flare * pleat);
+    const room = smooth(0.0, 0.25, v), deep = Math.cos(a) < 0 ? 1 + 0.16 * room : 1;
+    return V(Math.sin(a) * 0.166 * flare * pleat * (1 + 0.1 * room), 1.03 - v * length, 0.014 + Math.cos(a) * 0.126 * flare * pleat * deep);
   }, skirt), C.linen);
   wear(tube([[[0, 1.075, 0.016], 0.142, 0.108], [[0, 1.02, 0.016], 0.152, 0.116]], { seg: 36, skin: spine }), C.gold, 1.6);
   wear(sheet(6, 14, (u, v) => V((u - 0.5) * lerp(0.08, 0.15, v), 1.03 - v * 0.42, 0.136 + v * 0.07 + Math.sin(u * Math.PI) * 0.008), skirt), C.apron, 1.6);
@@ -242,6 +243,19 @@ export function createPharaoh(gltf, scene) {
 
   const fwd = V(), back = V(), across = V(), up = V(0, 1, 0), L = V(), R = V(), hips = V(), neck = V(), tmp = V(), top = V(), axis = V(), d1 = V();
   const local = (v, out) => out.set(v[0], v[1], v[2]).applyQuaternion(group.quaternion).normalize();
+  // thigh and shin of both legs, as segments the cloak has to stay behind
+  const LIMBS = ['Left', 'Right'].flatMap((side) => [[`${side}UpLeg`, `${side}Leg`], [`${side}Leg`, `${side}Foot`]]).map(([a, b]) => ({ a, b, p: V(), q: V() }));
+  const near = V(), seg = V();
+  const keepOffLegs = (p) => {
+    for (const l of LIMBS) {
+      seg.copy(l.q).sub(l.p);
+      const t = clamp(near.copy(p).sub(l.p).dot(seg) / Math.max(seg.lengthSq(), 1e-6), 0, 1);
+      near.copy(l.p).addScaledVector(seg, t);
+      const ahead = (p.x - near.x) * fwd.x + (p.z - near.z) * fwd.z;
+      const wide = Math.abs((p.x - near.x) * across.x + (p.z - near.z) * across.z);
+      if (wide < 0.17 && Math.abs(p.y - near.y) < 0.14 && ahead > -0.14) p.addScaledVector(back, ahead + 0.14);
+    }
+  };
   const keepOut = (p) => {
     axis.copy(neck).sub(hips);
     const t = clamp(tmp.copy(p).sub(hips).dot(axis) / axis.lengthSq(), -1.4, 1);
@@ -250,6 +264,7 @@ export function createPharaoh(gltf, scene) {
     const wide = Math.abs((p.x - tmp.x) * across.x + (p.z - tmp.z) * across.z);
     const limit = t > 0.55 ? -0.2 : t < 0 ? -0.25 : -0.21;
     if (wide < 0.36 && ahead > limit) p.addScaledVector(back, ahead - limit);
+    keepOffLegs(p);
   };
   const pose = (side, arm, fore, w) => {
     if (w < 0.001) return;
@@ -365,7 +380,7 @@ export function createPharaoh(gltf, scene) {
       // steps are tied to the ground he covers: one full cycle (two steps) per STRIDE metres, so his feet
       // never slide, and when the scroll stops he settles into a stand instead of freezing mid-stride
       if (speed > 0.3) gait.on = true; else if (speed < 0.08) gait.on = false;
-      gait.w += ((gait.on ? 1 : 0) - gait.w) * (1 - Math.exp(-dt * (gait.on ? 4 : 2.2)));
+      gait.w += ((gait.on ? clamp((speed - 0.05) / 0.55, 0.3, 1) : 0) - gait.w) * (1 - Math.exp(-dt * (gait.on ? 4 : 2.2)));
       const w = gait.w * gait.w * (3 - 2 * gait.w);
       walk.setEffectiveWeight(w);
       idle.setEffectiveWeight(1 - w);
@@ -441,9 +456,12 @@ export function createPharaoh(gltf, scene) {
         // the mouth sits under the muzzle, where the jaw meets it; it moves with the tilted head
         // the cup's lip goes to the tip of the muzzle, just under the nose, and it is tipped up high, base raised
         mouth.set(0, HY - 0.036, 0.245).applyMatrix4(headBind).applyMatrix4(bone.Head.matrixWorld);
-        // the cup (0.3 tall, stem 0.09 below the fist) leans its rim back to the lips: work out where the fist must be
+        // the cup (0.3 tall, stem 0.09 below the fist) leans its rim back to his mouth: work out where the fist must be
         tmp.copy(up).addScaledVector(fwd, -1.8 * drink).normalize();
-        mouth.addScaledVector(fwd, 0.035).addScaledVector(tmp, -0.29).add(d1.set(0, 0.09, 0)).addScaledVector(across, -0.015);
+        // people drink from the lower edge of the rim, not the middle of the opening: that edge (the one tipped
+        // towards him, 0.097 out from the axis and 0.295 up the cup) is what meets his mouth
+        d1.copy(tmp).multiplyScalar(tmp.y).sub(up).normalize(); // straight down, flattened into the plane of the rim
+        mouth.addScaledVector(fwd, 0.04).addScaledVector(d1, -0.097).addScaledVector(tmp, -0.295).add(d1.set(0, 0.09, 0)).addScaledVector(across, -0.015);
         reachTo('Right', mouth, pole.copy(across).multiplyScalar(-0.8).add(V(0, -1, 0)), drink);
       }
       if (lift > 0.001) turn(bone.Spine2, across, -lift * 0.12);
@@ -486,6 +504,7 @@ export function createPharaoh(gltf, scene) {
       world('Neck', neck);
       world('LeftArm', L);
       world('RightArm', R);
+      for (const l of LIMBS) { world(l.a, l.p); world(l.b, l.q); }
       cape.step(dt, time, (u) => top.copy(R).lerp(L, u * 1.16 - 0.08).addScaledVector(back, 0.12 + Math.sin(u * Math.PI) * 0.07).setY(lerp(R.y, L.y, u) + 0.05), back, keepOut, wind + w * 0.15, lift);
     },
     reset() { cape.reset(); gait.w = 0; gait.on = false; },

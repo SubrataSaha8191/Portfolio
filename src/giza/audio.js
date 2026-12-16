@@ -3,7 +3,7 @@
 const TRACK = encodeURI('/Music/hitslab-egyptian-egypt-desert-music-502005.mp3');
 const HIJAZ = [146.83, 155.56, 185.0, 196.0, 220.0, 233.08, 261.63, 293.66];
 
-let ctx = null, nodes = null, muted = true, track = null;
+let ctx = null, nodes = null, muted = true, track = null, meter = null, samples = null, peak = 0;
 
 function build(c) {
   const out = c.createGain();
@@ -11,6 +11,9 @@ function build(c) {
   const squash = c.createDynamicsCompressor();
   squash.threshold.value = -18; squash.ratio.value = 4;
   out.connect(squash).connect(c.destination);
+  // listens to what actually reaches the speakers, for the live wave on the sound button
+  meter = c.createAnalyser(); meter.fftSize = 512; samples = new Float32Array(meter.fftSize);
+  squash.connect(meter);
   const noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -92,6 +95,17 @@ export function setMuted(m) {
   if (m) setTimeout(() => { if (muted) track?.pause(); }, 300);
 }
 export const isMuted = () => muted;
+
+// how loud it is right now, 0 to 1, measured against its own recent loudest so quiet passages still move
+export function level() {
+  if (!meter || muted) return 0;
+  meter.getFloatTimeDomainData(samples);
+  let sum = 0;
+  for (const v of samples) sum += v * v;
+  const rms = Math.sqrt(sum / samples.length);
+  peak = Math.max(rms, peak * 0.995, 0.04);
+  return rms / peak;
+}
 
 // called every frame with where we are
 export function mixAudio({ region, power, fire, doors }) {

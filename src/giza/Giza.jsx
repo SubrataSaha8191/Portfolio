@@ -6,7 +6,10 @@ import { startAudio, setMuted, mixAudio, sfx } from './audio';
 import Emblem from './Emblem';
 import { carvePortrait } from './carve';
 import Decrypt from './Decrypt';
+import SoundWave from './SoundWave';
+import { follow } from './follow';
 
+const TALLY = 24; // the marks cut into the wall as it loads
 const LORE = ['Breaking the seal', 'Reading the stones', 'Lighting the torches', 'The eye opens'];
 const roman = (n) => {
   if (n <= 0) return 'N';
@@ -57,22 +60,20 @@ function Work({ w, i }) {
 }
 
 // the portrait, cut into the stone once it is near the screen
-function CarvedPortrait({ label }) {
+function CarvedPortrait({ label, ready }) {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
     let gone = false;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
+    // carved while the preloader is still up: it is heavy, and doing it at the reveal froze the last scroll
+    if (ready) {
       const img = new Image();
       img.decoding = 'async';
       img.onload = () => { if (!gone) { carvePortrait(img, canvas); canvas.classList.add('cut'); } };
       img.src = '/portrait.webp';
-    }, { rootMargin: '150% 0px' });
-    io.observe(canvas);
-    return () => { gone = true; io.disconnect(); };
-  }, []);
+    }
+    return () => { gone = true; };
+  }, [ready]);
   return <canvas ref={ref} width="770" height="900" role="img" aria-label={label} />;
 }
 
@@ -111,7 +112,7 @@ export default function Giza() {
 
   // smooth scroll, locked until the gate is passed
   useEffect(() => {
-    const l = new Lenis({ lerp: 0.06, wheelMultiplier: 0.55, touchMultiplier: 0.9 });
+    const l = new Lenis({ lerp: 0.075, wheelMultiplier: 0.55, touchMultiplier: 0.9 });
     lenis.current = l;
     let raf;
     const loop = (t) => { l.raf(t); raf = requestAnimationFrame(loop); };
@@ -132,9 +133,13 @@ export default function Giza() {
     const works = [...el.querySelectorAll('.work')];
     const reveal = el.querySelector('.reveal');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let film = -1;
+    const body = { at: -1, v: 0 };
     let raf, last = performance.now(), lastShot = -1, lastCap = null, lastDoors = 0, lastS = -1;
-    const unit = () => window.innerHeight * BEAT;
+    // one beat in pixels, taken from the track's own height (laid out in vh), so it holds still when a phone's address bar slides
+    const track = el.querySelector('.track');
+    const unit = () => track.offsetHeight / (LENGTH * BEAT + 1) * BEAT;
+    const cue = el.querySelector('.cue');
+    let shownS = '', shownOpen = '';
     if (DEBUG_S !== null && DEBUG_S >= 0) requestAnimationFrame(() => window.scrollTo(0, DEBUG_S * unit()));
     if (params.has('reveal')) setTimeout(() => window.scrollTo(0, reveal.offsetTop), 300);
 
@@ -182,19 +187,17 @@ export default function Giza() {
       last = now;
       const y = window.scrollY;
       const target = Math.min(Math.max(WALK ? WALK[0] + (WALK[1] - WALK[0]) * Math.min(Math.max((now - WALK_T0) / (WALK[2] || 7000), 0), 1) : DEBUG_S !== null && DEBUG_S >= 0 ? DEBUG_S : y / unit(), 0), LENGTH);
-      // The scroll sets where the film should be; the film walks there at a man's pace. However hard the
-      // wheel is spun he never sprints, and a long jump (the menu, skip) still catches up quickly.
-      if (film < 0 || DEBUG_S !== null || reduced || phase !== 'story') film = target;
+      // The scroll sets where the film should be; the film glides there with momentum (see follow.js)
+      if (body.at < 0 || DEBUG_S !== null || reduced || phase !== 'story') { body.at = target; body.v = 0; }
       else {
-        const a = heroAt(film).pos, b = heroAt(Math.min(film + 0.05, LENGTH)).pos;
+        const a = heroAt(body.at).pos, b = heroAt(Math.min(body.at + 0.05, LENGTH)).pos;
         const metresPerBeat = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / 0.05;
-        const pace = metresPerBeat > 0.3 ? Math.min(Math.max(2.4 / metresPerBeat, 0.3), 1.1) : 0.9;
-        const gap = target - film;
-        const rate = pace + Math.max(0, Math.abs(gap) - 2.5) * 2.2;
-        film += Math.sign(gap) * Math.min(Math.abs(gap), rate * dt);
+        follow(body, target, dt, metresPerBeat > 0.3 ? Math.min(Math.max(4.2 / metresPerBeat, 0.8), 2.6) : 2);
       }
-      const s = film;
-      el.style.setProperty('--s', s.toFixed(3));
+      const s = body.at;
+      // set only where it is read, and only when it changes: restyling the whole page every frame is costly on phones
+      const sNow = Math.min(s, 1).toFixed(3);
+      if (sNow !== shownS) { shownS = sNow; cue?.style.setProperty('--s', sNow); }
 
       // captions: on while their span plays, words lighting up as you go
       let active = null;
@@ -223,7 +226,8 @@ export default function Giza() {
       // the finale sliding up over the stage
       const r = reveal.getBoundingClientRect();
       const cover = 1 - Math.min(Math.max(r.top / window.innerHeight, 0), 1);
-      el.style.setProperty('--open', Math.min(Math.max((cover - 0.25) / 0.6, 0), 1).toFixed(3));
+      const open = Math.min(Math.max((cover - 0.25) / 0.6, 0), 1).toFixed(3);
+      if (open !== shownOpen) { shownOpen = open; el.style.setProperty('--open', open); }
       el.classList.toggle('past', cover > 0.98);
 
       // the cursor: eased look, a charge that builds while held and drains when let go
@@ -242,7 +246,7 @@ export default function Giza() {
         const mode = w?.modeAt(s) ?? 'wind';
         if (mode !== lastMode && label) { label.textContent = VERB[mode]; badge.dataset.mode = mode; lastMode = mode; }
       }
-      if (w && cover < 0.999 && phase !== 'loading') {
+      if (w && cover < 0.999 && phase !== 'loading' && phase !== 'gate') { // the veil is solid until you enter
         // stop drawing once nothing changes and the stage is hidden
         w.frame(s, dt, now / 1000, { still: reduced, pointer: ptr.in && phase === 'story' ? { x: ptr.x, y: ptr.y } : null, charge: reduced ? 0 : ptr.charge });
       }
@@ -279,7 +283,7 @@ export default function Giza() {
   const jump = (at) => {
     const l = lenis.current;
     if (at === null) l?.scrollTo('#reveal', { duration: 2.4 });
-    else l?.scrollTo(at * window.innerHeight * BEAT, { duration: 2.4 });
+    else l?.scrollTo(at * root.current.querySelector('.track').offsetHeight / (LENGTH * BEAT + 1) * BEAT, { duration: 2.4 });
   };
 
   return (
@@ -290,14 +294,20 @@ export default function Giza() {
 
       {/* the loader and the gate */}
       <div className="veil" aria-hidden={phase === 'story'} inert={phase === 'story' ? true : undefined}>
-        <div className="dust" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${9 + (i * 7) % 9}s`, '--l': `${-(i * 1.3)}s` }} />)}</div>
-        <div className="emblem-wrap" style={{ '--load': progress }}>
-          <Emblem progress={progress} />
-          <div className="loadline"><i style={{ transform: `scaleX(${progress})` }} /></div>
-          <div className="lore" role="status">
-            <Decrypt key={loreAt} text={LORE[loreAt]} per={45} flicker={360} className="lore-line" />
+        <div className="veil-mark">
+          <img src="/favicon.svg" alt="" width="46" height="46" />
+          <span>{site.name}</span>
+        </div>
+        <div className="seal">
+          <i className="seal-ring" aria-hidden="true" />
+          <Emblem progress={progress} seal />
+        </div>
+        <div className="tally">
+          <div className="tally-marks" aria-hidden="true">{Array.from({ length: TALLY }, (_, i) => <i key={i} className={i < Math.round(progress * TALLY) ? 'cut' : ''} />)}</div>
+          <p className="lore" role="status">
+            <Decrypt key={loreAt} text={LORE[loreAt]} per={30} flicker={240} className="lore-line" />
             <span className="lore-count" aria-label={`${Math.round(progress * 100)} percent`}>{roman(Math.round(progress * 100))}</span>
-          </div>
+          </p>
         </div>
         <div className="gate">
           <p className="ask ask-1"><Decrypt text="Will you enter" play={phase === 'gate'} delay={700} per={70} /></p>
@@ -320,7 +330,7 @@ export default function Giza() {
         <nav aria-label="Chambers">
           {CHAPTERS.map((c) => <button type="button" key={c.id} onClick={() => jump(c.at)}>{c.label}</button>)}
         </nav>
-        <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>{sound ? 'Sound on' : 'Sound off'}</button>
+        <SoundWave on={sound} onClick={toggleSound} />
       </header>
 
       <div className="captions" aria-live="off">
@@ -338,7 +348,7 @@ export default function Giza() {
       <section id="reveal" className="reveal" aria-labelledby="reveal-name">
         <div className="mask-stage">
           <div className="face">
-            <CarvedPortrait label={`${site.name}, the face behind the mask, carved into the wall`} />
+            <CarvedPortrait ready={progress >= 1} label={`${site.name}, the face behind the mask, carved into the wall`} />
           </div>
           <div className="mask mask-l" aria-hidden="true"><Emblem small /></div>
           <div className="mask mask-r" aria-hidden="true" />
@@ -377,7 +387,6 @@ export default function Giza() {
           </div>
           <div className="foot-base">
             <span>© {new Date().getFullYear()} {site.name}</span>
-            <span>Every scene is drawn in code with Three.js. No video, no stock art.</span>
             <button type="button" onClick={() => { lenis.current?.scrollTo(0, { duration: 3 }); }}>Walk it again ↑</button>
           </div>
         </footer>
