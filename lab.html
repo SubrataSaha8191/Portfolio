@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#070907}canvas{position:fixed;inset:0;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three'; import { createPress } from '/src/press.js'; import { loadHero } from '/src/hero.js'; import { ink, shared } from '/src/ink.js'; import { sky } from '/src/sets.js';
+const press = createPress(document.getElementById('c')); press.resize(innerWidth, innerHeight, 1.5, 4);
+const hero = await loadHero(); const scene = new THREE.Scene(); const sk = sky({ sun:[0,.06,-1], r:.22, cloud:0 }); scene.add(sk); scene.add(hero.root);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI/2), ink(0x0c1f13, { hi: 0x2f8f48, contrast: 0 })); scene.add(g);
+const shots = [
+ { cam: [0.7,.35,3.3], at:[0,1.02,0], f:34, pose:{ t:1, look:[0,-.06], R:{up:[-.42,-1,.05],fore:[-.2,-1,.35],curl:.75}, L:{up:[.42,-1,.05],fore:[.2,-1,.35],curl:.75} } }, { cam: [.16,1.55,.78], at:[0,1.65,0], f:28, pose:{ t:1, clip:{} , life:0} },
+ { cam: [-1.6,1.5,-3.1], at:[0,1,0], f:32, pose:{ t:1 } }, { cam: [.0,1.2,4.2], at:[0,1,0], f:30, pose:{ t:.45, clip:{walk:1}, wind:[0,.05,-.5], flutter:.05 } },
+ { cam: [.15,1.30,2.2], at:[-.05,1.45,0.1], f:34, pose:{ t:2, power:1, lookx:0, R:{ up:[-.35,-.35,.85], fore:[.0,.12,1], palm:[.15,-.1,1], hand:[.0,.95,.35], curl:[0,.08,-.02,.04,.12] } } },
+ { cam: [1.5,.9,2.6], at:[0,.8,0], f:34, pose:{ t:2, sit:1, seat:.55, lean:.12, L:{up:[.5,-.8,.3],fore:[-.05,-.15,1],curl:.6,palm:[0,-1,0]}, R:{up:[-.45,-.6,.65],fore:[.5,.75,.2],curl:.9} } } ];
+const q = new URLSearchParams(location.search); shots.push({ cam: [-.30,1.60,.62], at:[0,1.65,0.02], f:26, pose:{t:1, clip:{}, life:0, power:1} });
+if (q.has('strip')) { const k = q.get('strip'), dt = +(q.get('dt') ?? .6); shots.length = 0; for (let i = 0; i < 10; i++) shots.push({ cam: k === 'seat' ? [0,1.25,2.2] : (k === 'walk' ? [.4,.5,4.6] : [.9,.9,3.6]), at: k === 'seat' ? [0,1.05,0] : [0,.98,0], f: 32, pose: k === 'walk' ? { t: i * dt, rate: .64, clip: { walk: 1 }, look: [0,.27], lean: .03, spread: .92, lift: .22, flutter: .07, wind: [0,.05,-.5], R: { up: [-.44, -1, .02], fore: [-.30, -1, .20], curl: .92, w: .55 }, L: { up: [.44, -1, .02], fore: [.30, -1, .20], curl: .92, w: .55 } } : { t: i * dt, R: { up: [-.40,-1,.02], fore: [-.16,-1,.34], curl: .95 }, L: { up: [.40,-1,.02], fore: [.16,-1,.34], curl: .95 } } }); }
+if (q.has('j')) { shots.length = 0; shots.push(...JSON.parse(q.get('j'))); }
+window.H = hero; const only = q.has('i') ? q.get('i').split(',').map(Number) : shots.map((_, i) => i);
+const cam = new THREE.PerspectiveCamera(30, 1, .05, 800); press.begin(); const cols = q.has('strip') ? 5 : Math.min(+(q.get('cols') ?? 3), only.length), w = innerWidth / cols, h = innerHeight / Math.ceil(only.length / cols);
+shared.uFog.value.set(500, 900); 
+only.forEach((i, k) => { const s = shots[i]; shared.uTime.value = s.pose.t; hero.pose({ key: 'l' + i, ...s.pose }); cam.position.set(...s.cam); cam.fov = s.f; cam.lookAt(...s.at); cam.updateMatrixWorld(); { const d = new THREE.Vector3(...s.at).sub(cam.position).normalize(); sk.material.uniforms.uSun.value.copy(d); sk.material.uniforms.uR.value = s.f / 57.3 * .40; shared.uKey.value.copy(d).multiplyScalar(-.35).add(new THREE.Vector3(-d.z * -.75, .85, d.x * -.75)).normalize(); shared.uRimDir.value.copy(d).multiplyScalar(.6).add(new THREE.Vector3(d.z * .8, .25, -d.x * .8)).normalize(); shared.uFogCol.value.set(0x07120b); shared.uFog.value.set(8, 60); } press.shot('s' + k, scene, cam, { x: (k % cols) * w + 12, y: (k / cols | 0) * h + 12, w: w - 24, h: h - 24 }, { shadow: { at: new THREE.Vector3(0, 1, 0), r: 1.6 } }); });
+document.title = 'ready';
+</script>
