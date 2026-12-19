@@ -44,12 +44,29 @@ def iron(x):  # the resonance of a plate a few centimetres from the mouth
     for ms, g in ((1.35, .34), (2.15, -.26), (3.7, .18), (6.1, .12)):
         d = int(ms * SR / 1000); z = np.zeros_like(x); z[d:] = x[:-d]; y += z * g
     return y
+ACCENT = float(os.environ.get('ACCENT', 1))  # 0: none. 1: light, a Slavic edge (the default). 2: stronger
+def accent(ph):  # the sounds of one language laid over another: no new voice, only different mouth-shapes. the words stay as clear as they were
+    if ACCENT <= 0: return ph
+    out = []
+    for w in ph.split(' '):
+        w = w.replace('θ', 's' if ACCENT < 2 else 't')                      # 'think' moves; the small words 'the', 'this', 'that' are left as they are, or every sentence would be a caricature
+        if ACCENT >= 2 and w.strip('.,!?…ˈˌ') not in ('ðə', 'ðɪ'): w = w.replace('ð', 'd')
+        if not any(k in w for k in ('fˈɜːn', 'fˈɒɹ')): w = w.replace('ɹ', 'ɾ')   # 'furnace' and 'forest' lose their meaning with a tapped r
+        w = w.replace('ʊ', 'u')
+        if 'ˈ' in w: w = w.replace('ɪ', 'i')                                  # only the syllable that carries the stress is made tense; 'it' and 'is' stay small.replace('ə', 'ɐ' if ACCENT >= 2 else 'ə')
+        if ACCENT >= 2: w = w.replace('w', 'v').replace('ɒ', 'ɔ')
+        core = w.rstrip('.,!?…'); tail = w[len(core):]
+        if core and core[-1] in 'dbgz' and len(core) > 1: core = core[:-1] + {'d': 't', 'b': 'p', 'g': 'k', 'z': 's'}[core[-1]]   # a word does not end on a voiced sound
+        out.append(core + tail)
+    return ' '.join(out)
 def fit(a, n): return np.pad(a, (0, max(0, n - len(a))))[:n]
 only = sys.argv[1:]; times = {}; tp = here + '/../src/voice-times.json'
 if only and os.path.exists(tp): times = json.load(open(tp))
 for name, text in LINES.items():
     if only and name not in only: continue
-    def say(words, pace): y, sr = k.create(words.lstrip('/'), voice=voice, speed=pace, lang='en-gb', is_phonemes=words[0] == '/'); return resample_poly(y, 147, 80) if sr == 24000 else y
+    def say(words, pace):
+        ph = words[1:] if words[0] == '/' else k.tokenizer.phonemize(words, 'en-gb')
+        y, sr = k.create(accent(ph), voice=voice, speed=pace, lang='en-gb', is_phonemes=True); return resample_poly(y, 147, 80) if sr == 24000 else y
     take = f'{here}/takes/{name}.wav'   # a real recording of a line, if there is one, is always better than this
     if os.path.exists(take): x, sr = sf.read(take); x = x.mean(1) if x.ndim > 1 else x; x = resample_poly(x, SR, sr) if sr != SR else x
     elif name in HUMAN: x = np.concatenate([np.zeros(int(.4 * SR) if name == 'name' else 1)] + [p for words, pace, rest in text for p in (say(words, pace), np.zeros(int(rest * SR)))])
