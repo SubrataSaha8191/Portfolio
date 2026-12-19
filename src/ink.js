@@ -49,7 +49,7 @@ void main(){
   #endif
   vec4 w = modelMatrix * vec4(transformed, 1.);
   vec3 wn = normalize(mat3(modelMatrix) * objectNormal);
-  #ifdef USE_SKINNING
+  #if defined(USE_SKINNING) && defined(CLOTH)
   if (uSim > .5) { // a smooth sheet drawn through the simulated net
     vec2 x = vec2(uv1.x, uv.y) * (uCells - 1.), i = min(floor(x), uCells - 2.), f = x - i; vec4 wu = bs(f.x), wv = bs(f.y), du = bd(f.x), dv = bd(f.y); vec3 S = vec3(0.), U = S, V_ = S;
     for (int b = 0; b < 4; b++) for (int a = 0; a < 4; a++) { vec3 q = texelFetch(uCloth, ivec2(i) + ivec2(a, b), 0).xyz; S += q * wu[a] * wv[b]; U += q * du[a] * wv[b]; V_ += q * wu[a] * dv[b]; }
@@ -243,7 +243,14 @@ void main(){
   if (uFold > .4 && gl_FrontFacing) { rim = 0.; col = mix(uInk, low * .75, smoothstep(.30, .33, L)); } // the lining keeps its dark
   if (uFold > 0.) rim *= smoothstep(.10, .45, vR.y); // cloth lying on the ground has no edge for the light to catch
   col = mix(col, uRimCol, rim);
+  #ifdef MASK
+  if (uGlow > 0.) { // steel out of the fire: white at the brow where the blows fall, then yellow, orange, cherry, and cold grey at the chin. the plates keep their light and shade
+    float h = uGlow * 1.45 - length((vR.xy - vec2(0., 1.725)) * vec2(1.15, 1.)) * 4.6 + (vB.y - .5) * .14, ph = fwidth(h) + .01, sh_ = .52 + .48 * smoothstep(.04, .55, L);
+    vec3 f = mix(vec3(.42, .04, .02), vec3(.86, .15, .03), smoothstep(.22, .22 + ph, h)); f = mix(f, vec3(1., .42, .07), smoothstep(.46, .46 + ph, h)); f = mix(f, vec3(1., .74, .26), smoothstep(.72, .72 + ph, h)); f = mix(f, vec3(1., .94, .68), smoothstep(.94, .94 + ph, h));
+    col = mix(col, f * sh_, smoothstep(.02, .10, h) * step(.02, vA.x)); if (abs(vB.x - .2) < .06) col = mix(col, uInk, .85); }
+  #else
   if (uGlow > 0.) col = mix(col, uGlowCol * (1.05 + .12 * sin(uTime * 5. + vR.y * 60.)), uGlow * smoothstep(.0, .5, .4 + noise(vR.xy * 90. + uTime) ));
+  #endif
   col = mix(col, uFogCol, fog);
   oCol = vec4(col, 1.);
   vec3 vn = normalize(mat3(viewMatrix) * n);
@@ -252,9 +259,9 @@ void main(){
 
 let ids = 0;
 /** tint: flat colour · hi: highlight · dir: which way the engraver's lines stack · gloss: metal · blocks: masonry course in metres */
-export function ink(tint, { hi = BONE, dir = [0.05, 1, 0.12], gap = 5.2, lame = false, shade = 0, gloss = 0, rim = 0, glow = 0, glowCol = VENOM, blocks = 0, contrast = 1, side = THREE.FrontSide, map = null, dots = .6, eye = false, mask = false, mail = 0, fold = 0, metal = 0, hood = 0, skirt = 0, clean = 0, id = null } = {}) {
+export function ink(tint, { hi = BONE, dir = [0.05, 1, 0.12], gap = 5.2, lame = false, shade = 0, gloss = 0, rim = 0, glow = 0, glowCol = VENOM, blocks = 0, contrast = 1, side = THREE.FrontSide, map = null, dots = .6, eye = false, mask = false, mail = 0, fold = 0, metal = 0, hood = 0, skirt = 0, clean = 0, cloth = false, id = null } = {}) {
   const m = new THREE.ShaderMaterial({
-    side, glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: { SHADOWS: 1, ...(eye ? { EYE: 1 } : {}), ...(mask ? { MASK: 1 } : {}), ...(lame ? { LAME: 1 } : {}) },
+    side, glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: { SHADOWS: 1, ...(eye ? { EYE: 1 } : {}), ...(mask ? { MASK: 1 } : {}), ...(lame ? { LAME: 1 } : {}), ...(cloth ? { CLOTH: 1 } : {}) },
     uniforms: { ...shared, uTint: { value: new THREE.Color(tint) }, uHi: { value: new THREE.Color(hi) }, uDir: { value: new THREE.Vector3(...dir).normalize() }, uGap: { value: gap }, uShade: { value: shade }, uGloss: { value: gloss }, uRim: { value: rim }, uGlow: { value: glow }, uGlowCol: { value: new THREE.Color(glowCol) }, uBlocks: { value: blocks }, uContrast: { value: contrast }, uMap: { value: map }, uHasMap: { value: map ? 1 : 0 }, uDots: { value: dots }, uMail: { value: mail }, uFold: { value: fold }, uHood: { value: hood }, uSkirt: { value: skirt }, uClean: { value: clean }, uMetal: { value: metal }, uSim: { value: 0 }, uDq: { value: new THREE.Matrix4() }, uId: { value: id ?? (++ids * .382) % 1 } },
   });
   return m;
@@ -274,4 +281,4 @@ export function flat(frag, uniforms = {}, opts = {}) {
   });
 }
 
-export const depthMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }', uniforms: { ...shared, uSim: { value: 0 }, uDq: { value: new THREE.Matrix4() } }, side: THREE.DoubleSide });
+export const depthMat = new THREE.ShaderMaterial({ defines: { CLOTH: 1 }, vertexShader: VERT, fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }', uniforms: { ...shared, uSim: { value: 0 }, uDq: { value: new THREE.Matrix4() } }, side: THREE.DoubleSide });

@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createCape } from './cape';
-import { ink, shared, INK, BONE, STEEL, GREEN, EMBER, depthMat } from './ink';
+import { ink, flat, shared, INK, BONE, STEEL, GREEN, EMBER, depthMat } from './ink';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = THREE.MathUtils.clamp, TAU = Math.PI * 2;
-const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), va = V(), vb = V(), vc = V();
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), va = V(), vb = V(), vc = V(), O = V();
 
 export async function loadHero(onProgress) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -20,9 +20,9 @@ export async function loadHero(onProgress) {
     gold: ink(0xd8a24a, { gloss: .9, rim: .6, gap: 4.4, hi: 0xffdf9a }),
     trim: ink(0xa9b8a6, { gloss: .7, metal: 1, rim: .6, gap: 4.4, hi: 0xf4fff0 }),
     chest: ink(0x1d4a31, { rim: .8, dir: [.9, .35, .6], gap: 4.6, hi: 0x6fc987, dots: 0, fold: .05, clean: .95, lame: true }),
-    hood: ink(0x12482a, { rim: .9, dir: [.9, .35, .6], gap: 4.6, side: THREE.DoubleSide, hi: 0x3fae58, dots: 0, contrast: 1, fold: .12, hood: 1, clean: .8 }),
-    cloth: ink(0x12482a, { rim: .9, dir: [1, .1, .8], gap: 4.6, side: THREE.DoubleSide, hi: 0x3fae58, dots: .1, contrast: .9, fold: .45, clean: .6 }),
-    tunic: ink(0x0f3c24, { skirt: 1, hi: 0x2f8f48, fold: .35, clean: .8, dots: 0, dir: [1, .1, .8], gap: 5, side: THREE.DoubleSide, rim: .6 }),
+    hood: ink(0x12482a, { cloth: true, rim: .9, dir: [.9, .35, .6], gap: 4.6, side: THREE.DoubleSide, hi: 0x3fae58, dots: 0, contrast: 1, fold: .12, hood: 1, clean: .8 }),
+    cloth: ink(0x12482a, { cloth: true, rim: .9, dir: [1, .1, .8], gap: 4.6, side: THREE.DoubleSide, hi: 0x3fae58, dots: .1, contrast: .9, fold: .45, clean: .6 }),
+    tunic: ink(0x0f3c24, { cloth: true, skirt: 1, hi: 0x2f8f48, fold: .35, clean: .8, dots: 0, dir: [1, .1, .8], gap: 5, side: THREE.DoubleSide, rim: .6 }),
     suit: ink(0x2a302d, { dir: [.3, 1, .2], gap: 4.6, rim: .5, dots: 0, hi: 0x59625c, fold: .15, clean: .8 }),
     eye: ink(BONE, { eye: true }),
   };
@@ -44,6 +44,9 @@ export async function loadHero(onProgress) {
   const build = () => { B.Head.scale.setScalar(.84); for (const s of ['Left', 'Right']) { B[s + 'Arm'].scale.setScalar(1.24); B[s + 'Hand'].scale.setScalar(1.05); B[s + 'UpLeg'].scale.setScalar(1.14); B[s + 'UpLeg'].position.x *= 1.14; B[s + 'Foot'].scale.setScalar(1.04); B[s + 'Arm'].position.multiplyScalar(broad); } B.Hips.position.y += RAISE; };
   // the mask, its crack and its eyes hang on a bone of their own, so that he can take it off
   const Mask = new THREE.Bone(); Mask.matrixAutoUpdate = Mask.matrixWorldAutoUpdate = false; model.traverse((o) => { if (o.isSkinnedMesh && [mats.mask, mats.gold, mats.eye].includes(o.material)) o.bind(new THREE.Skeleton(o.skeleton.bones.map((b) => b === B.Head ? Mask : b), o.skeleton.boneInverses), o.bindMatrix); });
+  // the same plates without a wearer, in metres, for the anvil
+  const plate = (() => { let g; model.traverse((o) => { if (o.isSkinnedMesh && o.material === mats.mask) g = o.geometry; }); const n = g.attributes.position.count, P = new Float32Array(n * 3), v = V(); for (let i = 0; i < n; i++) v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(mats.mask.uniforms.uDq.value).toArray(P, i * 3); const o = new THREE.BufferGeometry(); o.setIndex(g.index); for (const k of ['normal', 'uv', 'uv1']) if (g.attributes[k]) o.setAttribute(k, g.attributes[k]); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); return o; })();
+  const shade = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), null); /* without the mask there is only the dark under the hood */ shade.material = flat('void main(){ oCol = vec4(uInk, 1.); oMap = vec4(.5, .5, .3, vD); }'); shade.matrixAutoUpdate = false; shade.frustumCulled = false; shade.visible = false; const VEIL = new THREE.Matrix4().compose(V(0, 1.625, .030), new THREE.Quaternion(), V(.080, .150, .072)).premultiply(rest); model.parent.add(shade);
   const neckRest = B.Neck.matrixWorld.clone().invert(), COWL = V(-.158, 1.652, .088).applyMatrix4(neckRest); /* the outside of the hood, beside the jaw */ const unrest = rest; const CHIN = V(0, 1.56, .06).applyMatrix4(rest), CHEEK = { Right: V(-.066, 1.605, .104).applyMatrix4(rest), Left: V(.066, 1.605, .104).applyMatrix4(rest) }, backTo = new THREE.Matrix4(), spin = new THREE.Matrix4();
   const pos = (n, out) => out.setFromMatrixPosition(B[n].matrixWorld);
   const turn = (b, axis, ang) => { qa.setFromAxisAngle(axis, ang); b.parent.getWorldQuaternion(qb); qc.copy(qb).invert().multiply(qa).multiply(qb); b.quaternion.premultiply(qc); b.updateMatrixWorld(true); };
@@ -78,7 +81,7 @@ export async function loadHero(onProgress) {
   const noise = (t, k) => Math.sin(t * .83 + k) * .5 + Math.sin(t * 1.37 + k * 2.1) * .3 + Math.sin(t * .41 + k * 3.7) * .4;
 
   return {
-    root, mats, bones: B, mixer,
+    root, mats, bones: B, mixer, plate,
     head: (o = V()) => pos('Head', o).add(V(0, .07, 0)), at: (n, o = V()) => pos(n, o),
     /**
      * clip: {idle:1} weights · t: seconds · x,y,z,yaw: where he stands
@@ -86,7 +89,7 @@ export async function loadHero(onProgress) {
      * R/L: {up:[dir], fore:[dir], palm:[dir], curl, to:[world point], pole:[dir], w}   sit: 0..1 · float: 0..1 · kneel: 0..1
      * wind: [x,y,z] · flutter · lift · power: the fire behind the mask
      */
-    pose({ clip = { idle: 1 }, t = 0, x = 0, y = 0, z = 0, yaw = 0, look = [0, 0], eyes = [0, 0], lean = 0, bend = 0, roll = 0, R = null, L = null, sit = 0, seat = .62, kneel = 0, float = 0, wind = [0, 0, -.12], head = null, flutter = .03, lift = 0, spread = 0, train = 0, trail = 0, speed = 0, key = 'x', ground = null, off = 0, power = 0, lid = 0, life = 1, rate = 1 } = {}) {
+    pose({ clip = { idle: 1 }, t = 0, x = 0, y = 0, z = 0, yaw = 0, look = [0, 0], eyes = [0, 0], lean = 0, bend = 0, roll = 0, R = null, L = null, sit = 0, seat = .62, kneel = 0, float = 0, wind = [0, 0, -.12], head = null, flutter = .03, lift = 0, spread = 0, train = 0, trail = 0, speed = 0, key = 'x', ground = null, off = 0, bare = false, power = 0, lid = 0, life = 1, rate = 1 } = {}) {
       bones.forEach((b, i) => { b.quaternion.copy(clipQ[i]); b.position.copy(clipP[i]); });
       for (const k in act) { const w = clip[k] ?? 0; act[k].setEffectiveWeight(w); if (w) act[k].time = ((t * rate) % dur[k] + dur[k]) % dur[k]; }
       mixer.update(0); bones.forEach((b, i) => { clipQ[i].copy(b.quaternion); clipP[i].copy(b.position); }); build(); // the mixer only writes what changed: it must find its own last values, or two panels at the same instant lose the pose
@@ -122,7 +125,7 @@ export async function loadHero(onProgress) {
       { const fz = fwd.clone().applyAxisAngle(up, look[0]); turn(B.Neck, fz, tilt[2] * .4 - late * .02); turn(B.Head, fz, tilt[2] * .6 + gx * gy * .04 - late * .012); }
       { // the mask: on his face, or on its way down in his hands. forward first, clear of the hood, then down
         const c = CHIN.clone().applyMatrix4(B.Head.matrixWorld), e = (a, b) => { const k = clamp((off - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }; spin.makeRotationAxis(side, e(.28, 1) * .62);
-        const f_ = e(.07, .46) * .15 + e(.4, 1) * .06, r_ = e(.30, 1) * -.13; Mask.matrixWorld.makeTranslation(c.x + fwd.x * f_ + side.x * r_, c.y - e(0, .30) * .062 - e(.24, 1) * .358, c.z + fwd.z * f_ + side.z * r_).multiply(spin).multiply(backTo.makeTranslation(-c.x, -c.y, -c.z)).multiply(B.Head.matrixWorld); }
+        const f_ = e(.07, .46) * .15 + e(.4, 1) * .06, r_ = e(.30, 1) * -.13; Mask.matrixWorld.makeTranslation(c.x + fwd.x * f_ + side.x * r_, c.y - e(0, .30) * .062 - e(.24, 1) * .358, c.z + fwd.z * f_ + side.z * r_).multiply(spin).multiply(backTo.makeTranslation(-c.x, -c.y, -c.z)).multiply(B.Head.matrixWorld); shade.visible = bare; if (bare) { Mask.matrixWorld.scale(O.set(0, 0, 0)); shade.matrix.copy(root.matrixWorld).invert().multiply(B.Head.matrixWorld).multiply(VEIL); } }
       let leant = null; for (let [s, a] of [['Right', R], ['Left', L]]) {
         if (!a) continue; const w = a.w ?? 1; if (w < .002) continue; const K = s === 'Left' ? 2 : 7, j = (settle(t - .12, K, 4.7, .9) * .030 + br * .012) * life;
         if (a.chin === 3) { // his head, hood and all, leans on the fist: the knuckles stay outside the cloth

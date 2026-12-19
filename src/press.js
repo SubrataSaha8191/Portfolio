@@ -5,6 +5,7 @@ import { shared, depthMat, NOISE } from './ink';
 const SHADOW = 2048;
 export function createPress(canvas) {
   const gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance', stencil: false });
+  gl.debug.checkShaderErrors = import.meta.env.DEV; // asking for errors makes the page wait for the compiler
   gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.autoClear = false; gl.setClearColor(0, 0);
   gl.shadowMap.enabled = false;
   const sun = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60);
@@ -100,6 +101,14 @@ export function createPress(canvas) {
       const q = look.cut ?? [0, 0, 0, 0, 0, 0, 0, 0]; u.uQ0.value.set(q[0], q[1], q[2], q[3]); u.uQ1.value.set(q[4], q[5], q[6], q[7]);
       u.uFrame.value = look.frame ?? 3; u.uLine.value = look.line ?? 1.1; u.uOpen.value = look.open ?? 1; u.uTilt.value.set(look.tx ?? 0, look.ty ?? 0); u.uWipe.value = look.wipe ?? 0; u.uShock.value = look.shock ?? 0; u.uSeed.value = look.seed ?? 0; u.uDim.value = look.dim ?? 0;
       gl.render(page, eye);
+    },
+    /** hand the programs these scenes will need to the compiler one at a time, and wait for each without standing in anyone's way */
+    async warm(list, camera, next) {
+      const t = new THREE.WebGLRenderTarget(8, 8, { count: 2 }); t.textures[1].type = THREE.HalfFloatType; let n = 0;
+      const one = async (o, to, eye_, scene) => { gl.setRenderTarget(to); gl.compile({ traverse: (f) => f(o), traverseVisible() {} }, eye_, scene); gl.setRenderTarget(null); if (gl.info.programs.length === n) return; n = gl.info.programs.length; do await next(); while (!gl.info.programs.every((p) => p.isReady())); };
+      await one(quad, null, eye, page);
+      for (const scene of list) { const all = []; scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine) all.push(o); }); for (const o of all) { await one(o, t, camera, scene); if (o.castShadow) await one(Object.create(o, { material: { value: depthMat } }), shadow, sun, scene); /* the shadow pass draws the same shapes with one material */ } }
+      t.dispose();
     },
     /** wait until everything asked for so far has really been drawn */
     settle() { const c = gl.getContext(); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, new Uint8Array(4)); },

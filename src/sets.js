@@ -1,6 +1,8 @@
 // The places. Each is built once, lit by the pen, and knows how to move on its own.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { PAPER, BLUE } from './eventqr';
 import { ink, flat, shared, INK, BONE, STEEL, GREEN, EMBER, VENOM, NOISE } from './ink';
 
 const rnd = (s) => { let a = s; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; };
@@ -90,7 +92,7 @@ export function waste(king, opt = {}) {
   s.add(mesh(join(ruins), ink(0x14261b, { hi: 0x4fae68, dir: [1, .12, .3], gap: 5, blocks: 1.4, rim: 1, dots: 0 }), false));
   const rocks = []; for (let i = 0; i < 70; i++) { const x = (r() < .5 ? -1 : 1) * (1.6 + r() * r() * 22), z = (r() - .5) * 130, k = .06 + r() * r() * .7; rocks.push(G(new THREE.DodecahedronGeometry(k, 0), x, k * .15, z, r() * 3, r() * 3, 0, 1, .55 + r() * .5, 1)); }
   s.add(mesh(join(rocks), stone()));
-  if (king) { s.add(statue(king, 26, -19, -5, -34, .42)); s.add(statue(king, 26, 20, -7, -36, -.45, 0, -.06)); s.add(statue(king, 9, 11, -7.6, -12, -.9, -.55, .5)); s.children.slice(-3).forEach((o) => { o.castShadow = false; }); } // too big for the small shadow map that follows him: they would be cut off in it
+  if (king) { s.userData.kings = []; s.add(statue(king, 26, -19, -5, -34, .42)); s.add(statue(king, 26, 20, -7, -36, -.45, 0, -.06)); s.add(statue(king, 9, 11, -7.6, -12, -.9, -.55, .5)); s.children.slice(-3).forEach((o) => { o.castShadow = false; s.userData.kings.push(o); o.userData.y = o.position.y; }); } // too big for the small shadow map that follows him: they would be cut off in it
   return s;
 }
 export function citadel(king) {
@@ -127,7 +129,8 @@ export function gate() {
 }
 
 // ── the forge ──
-export function forge() {
+export const WORK = { at: [-.02, .991, .012], tilt: .80, size: 1.34 }; // where the mask lies on the anvil
+export function forge(plate) {
   const s = new THREE.Scene(); s.add(sky({ col: 0x120604, low: 0x120604, sun: [0, .1, -1], r: .30, sunCol: 0xff4a1c, cloud: 0 }));
   const st = ink(0x3a1409, { dir: [1, .08, .1], gap: 5.6, rim: 1, hi: 0xff7a3a, blocks: 1.1, contrast: 0, dots: 0 }); const P = [];
   for (let i = 0; i < 7; i++) for (const x of [-1, 1]) { const z = 2 - i * 4.4; P.push(cyl(.62, .70, 8, 10, x * 5.2, 4, z), cyl(1.05, .66, .9, 10, x * 5.2, 8.3, z), cyl(.78, 1.0, .5, 10, x * 5.2, .25, z)); P.push(G(new THREE.TorusGeometry(5.2, .42, 6, 22, Math.PI), 0, 8.5, z)); }
@@ -136,8 +139,14 @@ export function forge() {
   const iron = ink(0x5c5049, { metal: 1, clean: .5, rim: 1, gap: 5, hi: 0xffd9b0, dots: 0 });
   const horn = new THREE.ConeGeometry(1, .52, 28, 6).rotateZ(-Math.PI / 2).scale(1, .088, .150).translate(.66, .782, 0); { const P = horn.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + Math.max(0, (P.getX(i) - .40) / .52) * .070); horn.computeVertexNormals(); } // the horn grows out of the block, a step below its face, and stays inside its outline
   s.add(mesh(join([box(.5, .5, .42, 0, .25, 0), box(.34, .3, .28, 0, .6, 0), box(.82, .2, .36, 0, .82, 0), G(horn, 0, 0, 0)]), iron));
-  const blade = ink(0x9aa09a, { gloss: 1, rim: .6, gap: 5, glowCol: 0xff7a2a }); const tip = new THREE.ConeGeometry(.0707, .13, 4).rotateY(Math.PI / 4).scale(1, 1, .4).rotateX(Math.PI / 2).rotateY(-Math.PI / 2); // a sword, half made: hot blade to his right, hilt to his left
-  const sword = new THREE.Group(); sword.add(mesh(join([box(.56, .045, .10, -.10, 0, 0), G(tip, -.445, 0, 0)]), blade), mesh(join([box(.045, .045, .25, .20, 0, 0), cyl(.017, .017, .26, 14, .34, 0, 0, 0, 0, 1.5708), sph(.030, .485, 0, 0)]), iron)); sword.position.set(.16, .945, -.02); sword.rotation.y = .10; s.add(sword);
+  // his own mask, half made: it lies back on an iron stake, brow to the hammer, and the tongs hold it by the cheek
+  const hot = ink(0x8ea396, { hi: 0xf2fff0, metal: .55, clean: .9, rim: 1, gap: 4.4, dots: 0, mask: true, glowCol: 0xff7a2a }); const face = mesh(plate, hot); face.position.y = -1.66;
+  const work = new THREE.Group(); work.add(face); work.position.set(...WORK.at); work.rotation.set(-WORK.tilt, 0, 0); work.scale.setScalar(WORK.size); s.add(work);
+  s.add(mesh(join([sph(1, WORK.at[0], .925, -.010, 0, 0, 0, .074, .118, .074), cyl(.080, .100, .022, 24, WORK.at[0], .930, -.004)]), iron));
+  const rod = (a, b, r0, r1 = r0) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r1, r0, d.length(), 10).toNonIndexed(); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); return G(g, ...A.add(B).multiplyScalar(.5).toArray()); };
+  const tongs = [], reins = (k) => [[.66, .945 + k * .010, -.070], [.50, .945 + k * .011, -.054], [.30, .948 + k * .012, -.034], [.235, .951 - k * .004, -.020]]; // two arms crossed on a rivet
+  const over = [...reins(-1), [.185, .985, .020], [.136, 1.006, .058], [.1085, 1.016, .076], [.0935, 1.034, .100]], under = [...reins(1), [.180, .944, .020], [.120, .938, .050], [.080, .950, .058], [.0745, .985, .062], [.0740, 1.006, .068]]; // one jaw closes over the cheek, the other goes in under the rim: the plate is between them
+  for (const J of [over, under]) for (let i = 0; i < J.length - 1; i++) { const r = J === over && i > 4 ? .0100 : .0085; tongs.push(rod(J[i], J[i + 1], r, r), sph(r * 1.01, ...J[i + 1])); } tongs.push(cyl(.015, .015, .034, 14, .250, .950, -.023)); s.add(mesh(join(tongs), iron));
   const fm = fireMat(), bowls = [], fires = [];
   for (let i = 0; i < 5; i++) { const x = [-3.2, -1.9, 0, 1.9, 3.2][i], z = [-3.4, -6.4, -8.2, -6.4, -3.4][i]; bowls.push(cyl(.75, .34, .5, 12, x, 1.35, z), cyl(.12, .3, 1.2, 8, x, .6, z), tor(.75, .06, x, 1.6, z, 1.5708)); const f = fire(1.8, 2.7, x, 1.45, z, fireMat()); fires.push(f); s.add(f); }
   s.add(mesh(join(bowls), iron));
@@ -146,8 +155,8 @@ export function forge() {
   const N = 70, sp = new THREE.InstancedMesh(new THREE.BoxGeometry(.012, .012, .07), flat('void main(){ oCol = vec4(1., .86, .45, 1.); oMap = vec4(.5, .5, .6, vD); }'), N), dir = Array.from({ length: N }, () => { const a = r() * 6.28, u = .5 + r() * 1.6; return [Math.cos(a) * (.6 + r() * 1.4), u * 1.7, Math.sin(a) * (.6 + r() * 1.2), .35 + r() * .5]; }); sp.frustumCulled = false; s.add(sp);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(0, 0, 1), O = new THREE.Vector3(), one = new THREE.Vector3();
   s.userData.tick = (t, { since = 9, lit = 5, heat = .4 }) => {
-    dir.forEach(([x, y, z, l], i) => { const k = since / l; if (k > 1 || k < 0) { M.makeScale(0, 0, 0); } else { O.set(x * since, .95 + y * since - 4.2 * since * since, z * since); A.set(x, y - 8.4 * since, z).normalize(); Q.setFromUnitVectors(B, A); one.setScalar(1 - k); M.compose(O, Q, one); } sp.setMatrixAt(i, M); }); sp.instanceMatrix.needsUpdate = true;
-    blade.uniforms.uGlow.value = heat; fires.forEach((f, i) => { const h = THREE.MathUtils.clamp(lit - i, .22, 1); f.material.uniforms.uHeat.value += (h - f.material.uniforms.uHeat.value) * .06; });
+    dir.forEach(([x, y, z, l], i) => { const k = since / l; if (k > 1 || k < 0) { M.makeScale(0, 0, 0); } else { O.set(WORK.at[0] + x * since, 1.14 + y * since - 4.2 * since * since, z * since); A.set(x, y - 8.4 * since, z).normalize(); Q.setFromUnitVectors(B, A); one.setScalar(1 - k); M.compose(O, Q, one); } sp.setMatrixAt(i, M); }); sp.instanceMatrix.needsUpdate = true;
+    hot.uniforms.uGlow.value = heat; fires.forEach((f, i) => { const h = THREE.MathUtils.clamp(lit - i, .22, 1); f.material.uniforms.uHeat.value += (h - f.material.uniforms.uHeat.value) * .06; });
   };
   return s;
 }
@@ -164,9 +173,10 @@ export function relics() {
   { // OMEN: a terminal cut into a monolith, its cursor awake
     const body = mesh(join([box(.25, .31, .05), box(.29, .03, .085, 0, -.165, 0), box(.27, .018, .07, 0, .165, 0)]), tone(0x202622, .8)); const scr = flat(`void main(){ vec2 p = vUv * vec2(26., 30.); vec2 i = floor(p); float row = 29. - i.y; float len = floor(hash(vec2(row + floor(uTime * 1.6) * 1., 4.)) * 18.) + 4.; float vis = step(row, mod(floor(uTime * 5.), 34.)); float on = step(2., i.x) * step(i.x, len) * step(.28, hash(i + floor(uTime * 1.6))) * step(.22, fract(p.y)) * step(.16, fract(p.x)) * vis * step(.5, mod(row, 2.));
       float cur = step(abs(row - mod(floor(uTime * 5.), 34.)), .5) * step(i.x, 3.) * step(2., i.x) * step(.5, fract(uTime * 2.)); vec3 g = vec3(.43, 1., .35); oCol = vec4(mix(vec3(.02, .06, .03), g, max(on, cur)), 1.); oMap = vec4(.5, .5, .2, vD); }`); const sc = new THREE.Mesh(new THREE.PlaneGeometry(.21, .26), scr); sc.position.z = .0262; R.omen = grp(body, sc); }
-  { // LGPSM: a seal that names its guest
-    const cells = [box(.27, .27, .035, 0, 0, -.02)]; const F = [[0, 0], [8, 0], [0, 8]]; for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) { let on = r() > .5; for (const [fx, fy] of F) if (x >= fx && x < fx + 3 && y >= fy && y < fy + 3) on = !(x === fx + 1 && y === fy + 1); if (on) cells.push(box(.0222, .0222, .022, (x - 5) * .0232, (5 - y) * .0232, .008)); }
-    R.lgpsm = grp(mesh(join(cells), gold()), mesh(join([tor(.2, .012), tor(.215, .005)]), iron())); }
+  { // EventQRApp: its own mark, cut out of metal. a calendar, the code of one guest, and the glass that checks it
+    const K = .0060, cut = (d, depth, z) => { const g = []; for (const p of new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`).paths) for (const q of p.toShapes()) g.push(G(new THREE.ExtrudeGeometry(q, { depth, bevelSize: .35, bevelThickness: .5, bevelOffset: -.35, bevelSegments: 1, curveSegments: 10 }), 0, 0, 0)); const o = join(g); o.rotateX(Math.PI); o.translate(-29.7, 32, z + depth); o.scale(K, K, K); return o; };
+    const leaf = new THREE.Shape(); { const w = 25.4, h = 24, c = 6; leaf.moveTo(-w + c, -h); leaf.lineTo(w - c, -h); leaf.quadraticCurveTo(w, -h, w, -h + c); leaf.lineTo(w, h - c); leaf.quadraticCurveTo(w, h, w - c, h); leaf.lineTo(-w + c, h); leaf.quadraticCurveTo(-w, h, -w, h - c); leaf.lineTo(-w, -h + c); leaf.quadraticCurveTo(-w, -h, -w + c, -h); }
+    R.eventqr = grp(mesh(G(new THREE.ExtrudeGeometry(leaf, { depth: 3, bevelEnabled: false }), -3.5 * K, 0, -3 * K, 0, 0, 0, K), tone(0x0b1a2e, .6)), mesh(cut(PAPER, 2.5, 0), ink(0xdfe9da, { hi: 0xffffff, gloss: .6, rim: .6, gap: 4.6, dots: 0 })), mesh(cut(BLUE, 5, 0), ink(0x1f65ff, { hi: 0x9cc2ff, gloss: .9, rim: .8, gap: 4.6, dots: 0 }))); }
   { // FaceLock: a padlock with a face
     const b = new THREE.Shape(); b.moveTo(-.12, .08); b.lineTo(.12, .08); b.lineTo(.125, -.05); b.lineTo(.06, -.16); b.lineTo(-.06, -.16); b.lineTo(-.125, -.05); b.closePath(); for (const x of [-1, 1]) { const e = new THREE.Path(); e.moveTo(x * .025, .0); e.lineTo(x * .085, .022); e.lineTo(x * .08, -.002); e.lineTo(x * .03, -.018); e.closePath(); b.holes.push(e); } const k = new THREE.Path(); k.absarc(0, -.065, .014, 0, 6.283, true); b.holes.push(k); const k2 = new THREE.Path(); k2.moveTo(-.006, -.078); k2.lineTo(.006, -.078); k2.lineTo(.013, -.12); k2.lineTo(-.013, -.12); k2.closePath(); b.holes.push(k2);
     const eye = ink(VENOM, { glow: 1 }); const back = mesh(box(.19, .18, .012, 0, -.03, -.022), eye, false); const whole = b.clone(); whole.holes = []; const lid = mesh(join([G(new THREE.ExtrudeGeometry(whole, { depth: .012, bevelSize: .008, bevelThickness: .006, bevelSegments: 1 }), 0, 0, -.052), ...[[-.1, .06], [.1, .06], [-.1, -.045], [.1, -.045], [-.048, -.14], [.048, -.14]].map(([x, y]) => sph(.009, x, y, -.058))]), iron()); /* an iron back, riveted on: the light only shows through the face */ R.facelock = grp(lid, mesh(G(new THREE.ExtrudeGeometry(b, { depth: .06, bevelSize: .008, bevelThickness: .01, bevelSegments: 1 }), 0, 0, -.03), iron()), mesh(join([G(new THREE.TorusGeometry(.078, .019, 10, 30, Math.PI), 0, .13, 0), cyl(.019, .019, .06, 12, -.078, .105, 0), cyl(.019, .019, .06, 12, .078, .105, 0)]), gold()), back); }

@@ -3,6 +3,7 @@ export const site = { name: 'Subrata Saha', email: 'subratasaha8191@gmail.com', 
 export const projects = [
   {
     id: 'voyager',
+    line: 'It knows which roads are safe, and who is lying to you on them.',
     n: '01',
     title: 'Voyager',
     kicker: 'Applied ML for tourism intelligence',
@@ -27,6 +28,7 @@ export const projects = [
   },
   {
     id: 'omen',
+    line: 'He speaks. The machine plans. When the plan breaks, it writes another.',
     n: '02',
     title: 'OMEN',
     kicker: 'A terminal agent for Linux',
@@ -47,13 +49,14 @@ export const projects = [
     tags: ['Agents', 'Rust', 'Linux'],
   },
   {
-    id: 'lgpsm',
+    id: 'eventqr',
+    line: 'A gate that knows every guest by their seal.',
     n: '03',
-    title: 'LGPSM',
+    title: 'EventQRApp',
     kicker: 'Internship · backend & application work',
     status: 'Internship project · deployed',
     summary:
-      'A web platform built during an internship. My part was backend engineering and application development around invitations, verification and messaging.',
+      'A platform for QR-based event invitations, RSVP and entry, built during an internship. My part was backend engineering and application development around invitations, verification and messaging.',
     approach: [
       'Node.js + Express APIs on MongoDB Atlas, with authentication and verification workflows.',
       'QR-based invitation generation and validation.',
@@ -65,13 +68,14 @@ export const projects = [
     note: 'Deployed frontend links to a separate hosted backend. Contribution is scoped to the areas listed above.',
     links: [
       { label: 'Frontend repo', href: 'https://github.com/SubrataSaha8191/LGPSM-frontend' },
-      { label: 'Live', href: 'https://lgpsm-frontend-beta.vercel.app/' },
+      { label: 'Live', href: 'https://eventqrapp.com' },
     ],
-    img: '/work/lgpsm.webp',
+    img: '/work/eventqr.webp',
     tags: ['Backend', 'Auth', 'Integrations'],
   },
   {
     id: 'facelock',
+    line: 'It opens for one face only. It has never opened for me.',
     n: '04',
     title: 'FaceLock',
     kicker: 'Face unlock for Linux, plus an SDK',
@@ -93,6 +97,7 @@ export const projects = [
   },
   {
     id: 'agni',
+    line: 'From orbit, every fire looks the same. This one learned to tell the furnace from the forest.',
     n: '05',
     title: 'Agni Drishti',
     kicker: 'Thermal-source intelligence dashboard',
@@ -116,6 +121,7 @@ export const projects = [
   },
   {
     id: 'chainflow',
+    line: 'They talk. It listens, and turns the talk into work.',
     n: '06',
     title: 'ChainFlow',
     kicker: 'Meeting-to-workflow automation',
@@ -138,6 +144,7 @@ export const projects = [
   },
   {
     id: 'webguard',
+    line: 'It can spot a false face on an honest page. I try not to take that personally.',
     n: '07',
     title: 'WEBGuard',
     kicker: 'Phishing detection with ML and vision',
