@@ -152,7 +152,7 @@ export async function loadHero(onProgress) {
       const bl = ((t + 1.3) % 4.7), blink = bl < .16 ? Math.sin(bl / .16 * Math.PI) : 0;
       shared.uLook.value.set(Math.sin(eyes[0] + ex * .16), Math.sin(eyes[1] + gy * .05), 1).normalize(); shared.uLid.value = Math.max(lid, blink * .6); shared.uPower.value = power;
       shared.uWind.value.set(...wind).applyQuaternion(root.quaternion); shared.uRoot.value.copy(root.position); shared.uBack.value.copy(fwd).negate(); shared.uSpread.value = spread; shared.uTrain.value = train; shared.uFlutter.value = flutter; shared.uLift.value = lift;
-      sim = sit ? 0 : 1; if (sim) cape.update(key, t, root.position, side, fwd, { wind, spread, lift, speed, trail, train, ground, kneel });
+      sim = 1; if (sim) cape.update(key, t, root.position, side, fwd, { wind, spread, lift, speed, trail, train, ground, kneel });
       mats.gold.uniforms.uGlow.value = 0;
     },
   };

@@ -87,7 +87,7 @@ function frame(now) {
     if (((s.p > (S.again ? .18 : .44) && told) || s.keep) && S.burst < 0 && s.on) { S.burst = s.keep ? 1.6 : 0; S.wait = S.came; audio.hit('lock', .45); audio.hit('cloak', .35); }
     if (S.burst >= 0) S.burst += dt * (S.burst < REVEAL ? S.again ? 1.7 : s.p > .62 ? 1.25 : 1 : 1); if (was < REVEAL && S.burst >= REVEAL) audio.hit('braam', .6); 
     // and once it has begun, the page waits with him: going on is possible when the face behind it has been seen, going back always is
-    if (S.free && lenis && !lenis.isScrolling) S.free = false; S.cap = s.on && !S.free && (S.burst < 0 ? s.p <= .44 || S.came : S.wait && S.burst < SEEN) ? s.top + (s.h - S.vh) * .80 : Infinity; S.cap = Math.min(S.cap, wait(performance.now()));
+    if (S.free && lenis && !lenis.isScrolling) S.free = false; S.cap = s.on && !S.free && (S.burst < 0 ? s.p <= .44 || S.came : S.wait && S.burst < SEEN) ? s.top + (s.h - S.vh) * .80 : Infinity; subtitle(performance.now());
     if (lenis && lenis.targetScroll > S.cap + 1) lenis.scrollTo(S.cap, { lerp: CALM ? 1 : .085, programmatic: false });
     if (S.burst >= 0 && s.p < (S.again ? .10 : .30)) { S.burst = -1; s.keep = false; S.hold.unmask = 0; } }
   for (const q of shots) {
@@ -107,36 +107,38 @@ function frame(now) {
   if (S.slow && (S.crawl || Math.abs(lenis?.velocity ?? 0) < .05)) { S.slow = false; lower(); } // never change the grain while the page is moving
   if (Q.has('at') && ++S.f === 40) document.title = 'ready';
 } S.f = 0;
-const speak = (el) => { const v = el.dataset.voice; if (!v || S.jump) return; audio.say(v, el.matches('.say') ? el : $('.say', el) ?? el); listen(el, v); };
-// the page waits for whoever is talking: it goes on moving until his card would leave the screen, and there it stays until the line is told. going back is always possible
-const lines = [], heard = new Set(), hear = $('#hear');
-function listen(el, v) { if (S.again || heard.has(v) || v === 'mask' || Q.has('at')) return; heard.add(v); const s = secs.find((k) => k.el.contains(el)); if (s.el.matches('.end')) return; lines.push({ v, el, s, from: performance.now(), quiet: 0 }); }
-function stay(l) { const { s, el } = l, run = s.h - S.vh; if (l.v === 'name') return s.top + run * .80; if (s.track) return s.top + run * (.03 + .94 * clamp((el.getBoundingClientRect().left - s.track.getBoundingClientRect().left - S.vw * .03) / s.run, 0, 1)); if (el.matches('.step')) return s.top + run * (Math.min(+el.dataset.out, .97) - .008); if (s.pin) return s.top + run * .88; return el.getBoundingClientRect().top + S.y - S.vh * .12; }
-function wait(now) { for (let i = lines.length; i--;) { const l = lines[i]; if (!audio.on) l.quiet ||= now; /* in silence, long enough to read it */ if (!l.s.on || S.y > stay(l) + S.vh * .4 /* the reader is already somewhere else: never pull anyone back */ || now - l.from > 22000 || (audio.on ? !audio.busy(l.v) : now - l.quiet > audio.length(l.v) * 480)) lines.splice(i, 1); }
+const speak = (el) => { const v = el.dataset.voice; if (!v || S.jump) return; audio.say(v, el.matches('.say') ? el : $('.say', el) ?? el); };
+// the story never waits for the reader and the reader never waits for the story: the voice goes on as you scroll, and when his card has left the screen the line follows you as a subtitle
+const sub = $('#sub'); let subOf = null;
+function subtitle(now) {
   if (S.jump && now > S.jump) { S.jump = 0; for (const s of secs) if (s.on) for (const el of s.steps) if (el._on) speak(el); }
-  if (!lines.length) { if (S.pushed) { S.pushed = false; hear.hidden = true; } if (S.next) { const f = S.next; S.next = null; f(); } return Infinity; } if (S.pushed && hear.hidden) hear.hidden = false; return Math.max(S.y, Math.min(...lines.map(stay))); }
-function release(again) { if (again) for (const l of lines) heard.delete(l.v); lines.length = 0; S.next = null; audio.cut(again); }
-hear.addEventListener('click', () => { const f = S.next; release(); S.next = f; });
-const after = (s, p, duration) => { S.next = () => { const to = s.top + (s.h - S.vh) * p; if (s.on && to > lenis.targetScroll) lenis.scrollTo(to, { duration, easing: inOut }); }; }; // once he has finished speaking
+  const n = audio.now(); let show = false, here = (el) => { if (!el?.isConnected || !el.closest('.on')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 40 && r.top < S.vh - 40 && r.right > 0 && r.left < S.vw - 40; };
+  if (n?.el) { show = !here(n.el) && n.name !== 'mask' && n.name !== 'name'; if (show) { audio.follow(here); if (subOf !== n.name) { subOf = n.name; sub.innerHTML = n.el.innerHTML; } } }
+  sub.classList.toggle('on', show);
+}
+const after = (s, p, duration) => { const to = s.top + (s.h - S.vh) * p; if (s.on && to > lenis.targetScroll) lenis.scrollTo(to, { duration, easing: inOut }); };
 function held(s) { if (s.id === 'awaken') { audio.hit('braam', 1); audio.hit('shatter', .5, .7); after(s, .80, 1.8); }
-  if (s.id === 'gate') { audio.hit('gate', .9); audio.hit('braam', .5); after(s, .9, 2.8); } if (s.id === 'unmask') lenis?.scrollTo(s.top + (s.h - S.vh) * .68, { duration: 1.8, easing: inOut }); if (s.id === 'forge') { audio.hit('braam', .6); s.keep = false; S.hold.forge = 0; } }
+  if (s.id === 'gate') { audio.hit('gate', .9); audio.hit('braam', .5); after(s, .9, 2.8); } if (s.id === 'unmask') lenis?.scrollTo(s.top + (s.h - S.vh) * .68, { duration: 1.8, easing: inOut }); if (s.id === 'forge') { audio.hit('braam', .6); audio.hit('strike', .7); s.keep = false; S.hold.forge = .6; S.holding = false; /* it cools by itself; hold again to fan it again */ } }
 
 // ── the reader's hand ───────────────────────────────────────────
 const cur = $('#cursor'), C = { x: -200, y: -200 };
-function cursor(e) { if (TOUCH) return; C.x += (S.px - C.x) * Math.min(1, e * 3.4); C.y += (S.py - C.y) * Math.min(1, e * 3.4); cur.style.transform = `translate3d(${C.x}px,${C.y}px,0)`; const s = secs.find((k) => k.on && k.el.dataset.hold && S.y >= k.top - 40 && S.y < k.top + k.h - S.vh * .6 && !k.keep && k.id === region), mode = S.link ? 'link' : s ? 'hold' : region === 'relics' ? 'turn' : ''; if (cur.dataset.mode !== mode) { cur.dataset.mode = mode; $('span', cur).textContent = mode === 'hold' ? s.el.dataset.hold : mode === 'turn' ? 'Turn it' : ''; } cur.style.setProperty('--h', S.hold[region] ?? 0); }
+/** is there anything left that holding would change? the cursor only offers it where there is */
+const holdable = (s) => !s.keep && ({ awaken: s.p < .6, gate: s.p < .6, forge: s.p > .02 && s.p < .9, unmask: S.burst < 0 && s.p > .1 }[s.id] ?? true);
+function cursor(e) { if (TOUCH) return; C.x += (S.px - C.x) * Math.min(1, e * 3.4); C.y += (S.py - C.y) * Math.min(1, e * 3.4); cur.style.transform = `translate3d(${C.x}px,${C.y}px,0)`; const s = secs.find((k) => k.on && k.el.dataset.hold && S.y >= k.top - 40 && S.y < k.top + k.h - S.vh * .6 && holdable(k) && k.id === region), mode = S.link ? 'link' : s ? 'hold' : region === 'relics' ? 'turn' : ''; if (cur.dataset.mode !== mode) { cur.dataset.mode = mode; $('span', cur).textContent = mode === 'hold' ? s.el.dataset.hold : mode === 'turn' ? 'Turn it' : ''; } cur.style.setProperty('--h', S.hold[region] ?? 0); }
 addEventListener('pointermove', (e) => { const dx = e.clientX - (S.px ?? e.clientX); S.px = e.clientX; S.py = e.clientY; S.aim.x = (e.clientX / S.vw - .5) * 2; S.aim.y = (e.clientY / S.vh - .5) * 2; S.link = !!e.target.closest?.('a,button'); if (S.drag) S.spinV += dx * .035; });
-const press_ = (e) => { if (e.target.closest?.('a,button:not(.holdbtn)')) return; const s = secs.find((k) => k.id === region); if (s?.el.dataset.hold && !s.keep) { S.holding = true; S.target = s; audio.hit('heart', .8); } if (region === 'relics') S.drag = true; cur.classList.add('down'); };
+const press_ = (e) => { if (e.target.closest?.('a,button:not(.holdbtn)')) return; const s = secs.find((k) => k.id === region); if (s?.el.dataset.hold && holdable(s)) { S.holding = true; S.target = s; audio.hit('heart', .8); } if (region === 'relics') S.drag = true; cur.classList.add('down'); };
 const lift = () => { S.holding = S.drag = false; cur.classList.remove('down'); };
 addEventListener('keydown', (e) => { // the keys glide like the wheel does
   if (!S.started || CALM || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('button,input') && e.key === ' ') return; const v = S.vh * .85, d = { ArrowDown: 130, ArrowUp: -130, PageDown: v, PageUp: -v, ' ': e.shiftKey ? -v : v, Home: -1e9, End: 1e9 }[e.key]; if (!d || lenis.isStopped) return;
-  e.preventDefault(); if (e.key === 'End') { S.free = true; release(true); S.cap = Infinity; } if (d > 0 && lenis.targetScroll + d > S.cap && lines.length) S.pushed = true; lenis.scrollTo(Math.min(clamp(lenis.targetScroll + d, 0, lenis.limit), S.free ? 1e9 : S.cap ?? 1e9)); });
+  e.preventDefault(); if (e.key === 'End') { S.free = true; release(true); S.cap = Infinity; } lenis.scrollTo(Math.min(clamp(lenis.targetScroll + d, 0, lenis.limit), S.free ? 1e9 : S.cap ?? 1e9)); });
 addEventListener('pointerdown', press_); addEventListener('pointerup', lift); addEventListener('pointercancel', lift); addEventListener('blur', lift);
 $$('.holdbtn').forEach((b) => { b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!S.holding) press_({ target: b }); } }); b.addEventListener('keyup', lift); });
 $$('#relic-dots button').forEach((b) => b.addEventListener('click', () => { const s = secs.find((k) => k.id === 'relics'); release(true); S.cap = Infinity; S.jump = performance.now() + 1350; lenis.scrollTo(s.top + (s.h - S.vh) * (.04 + (+b.dataset.go + .45) * .134), { duration: 1.3, easing: inOut }); }));
 $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const s = secs.find((k) => '#' + k.id === a.hash); if (!s) return; release(true); cover(() => lenis.scrollTo(s.el.matches('.end') ? lenis.limit : s.top + (s.pin ? (s.h - S.vh) * (s.id === 'cover' ? 0 : .12) : 0), { immediate: true, force: true })); }));
 // the second reading: he knows that you know
 $('.again').addEventListener('click', () => { S.again = true; /* nothing holds the reader this time, and the closing theme goes with them all the way */ const el = $('#cover .cap'); el.classList.remove('on'); el.dataset.voice = 'again'; words($('.say', el), 'Back so soon? Good. You know who I am now. Listen to what I was really telling you.'); setTimeout(() => { replay(); el.classList.add('on'); speak(el); }, CALM ? 200 : 1700); });
-function replay() { audio.fresh(); heard.clear(); unseen = once(); unseen.forEach((k) => k.classList.remove('on')); for (const s of secs) { s.keep = false; S.hold[s.id] = 0; } S.burst = -1; S.woke = S.free = false; } // every door is shut again, and every line untold
+const release = (again) => audio.cut(again);
+function replay() { audio.fresh(); unseen = once(); unseen.forEach((k) => k.classList.remove('on')); for (const s of secs) { s.keep = false; S.hold[s.id] = 0; } S.burst = -1; S.woke = S.free = false; } // every door is shut again, and every line untold
 $$('a,button').forEach((a) => a.addEventListener('pointerenter', () => audio.hit('tick', .3)));
 const snd = $('#sound'); snd.addEventListener('click', async () => { if (audio.on) audio.mute(); else await audio.start(); snd.setAttribute('aria-pressed', audio.on); });
 // a jump is a page turn: ink falls, the place changes, ink clears
@@ -163,7 +165,7 @@ async function boot() {
   scenes.waste = sets.waste(kingGeo); host = giants(); scenes.waste.add(host); scenes.citadel = sets.citadel(kingGeo); scenes.gate = sets.gate(); scenes.forge = sets.forge(hero.plate); scenes.throne = sets.throne(kingGeo); scenes.vault = sets.vault({}); scenes.vigil = sets.vigil(); scenes.unmask = sets.unmask(pic); scenes.fire = sets.waste(kingGeo, { sky: { col: 0x120604, sunCol: 0xff4a1c, cloud: .2 } });
   scenes.cover = sets.waste(kingGeo); mast = sets.masthead('SAHA'); mast.position.set(0, 1.72, -2.2); mast.scale.setScalar(2.5); scenes.cover.add(mast); step(.05);
   size(); await rehearse((k) => step(k * .2)); measure(); addEventListener('resize', () => { clearTimeout(S.rz); S.rz = setTimeout(size, 120); }); new ResizeObserver(() => measure()).observe(document.body);
-  lenis = new Lenis({ lerp: CALM ? 1 : .085, wheelMultiplier: .9, syncTouch: true, touchMultiplier: 1.3, autoRaf: false, virtualScroll: (d) => { if (S.jump) S.jump = 1; if (d.deltaY > 0 && lines.length && lenis.targetScroll + d.deltaY > S.cap + 1) S.pushed = true; if (d.deltaY > 0 && S.cap < 1e9) d.deltaY = Math.max(0, Math.min(d.deltaY, S.cap - lenis.targetScroll)); if (!d.deltaY) { if (d.event.cancelable) d.event.preventDefault(); return false; } /* held: nothing may move the page, the browser included */ return true; } });
+  lenis = new Lenis({ lerp: CALM ? 1 : .085, wheelMultiplier: .9, syncTouch: true, touchMultiplier: 1.3, autoRaf: false, virtualScroll: (d) => { if (S.jump) S.jump = 1; if (d.deltaY > 0 && S.cap < 1e9) d.deltaY = Math.max(0, Math.min(d.deltaY, S.cap - lenis.targetScroll)); if (!d.deltaY) { if (d.event.cancelable) d.event.preventDefault(); return false; } /* held: nothing may move the page, the browser included */ return true; } });
   if (Q.has('at')) { const [id, p] = Q.get('at').split(':'); const s = secs.find((x) => x.id === id); document.body.classList.add('in'); $('#opening').remove(); S.started = true; $$('.cap:not(.step), .rise').forEach((el) => el.classList.add('on')); const to = s.top + (s.pin ? (s.h - S.vh) : s.h) * +(p ?? 0); lenis.scrollTo(to, { immediate: true, force: true }); requestAnimationFrame(frame); return; }
   const show_ = storm ? await storm.formed() : false;
   history.scrollRestoration = 'manual'; scrollTo(0, 0); lenis.stop(); document.body.classList.add('ready'); requestAnimationFrame(frame); $('#enter').focus({ preventScroll: true });

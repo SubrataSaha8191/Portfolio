@@ -25,7 +25,7 @@ LINES = {
  'throne': 'You have been waiting for the crown. There is none. A crown tells people who you are. A mask... makes you prove it.',
  'vigil': 'All this time, you have been watching him. You should have been watching... me.',
  'mask': 'I... am the mask. He made me, so that you would meet the work, before you met the face. You have met the work. Now... take me off.',
- 'name': [('/aɪ ɐm sʊbɹˈɑːtə sˈɑːhə.', .92, .62), ('I made the mask.', .96, .30), ('I did the work.', .94, .55), ('And I am not finished.', .86, 0)],
+ 'name': [('I made the mask.', .96, .30), ('I did the work.', .94, .55), ('And I am not finished.', .86, 0)],
  'contact': [('Every issue so far has had one name on the cover.', .95, .45), ('The next one has room for two.', .90, 0)],
 }
 HUMAN = ('name', 'contact')  # the same voice with the iron coming off it. each sentence is its own breath: (words, pace, the silence after them)
