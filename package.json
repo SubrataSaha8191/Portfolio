@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "sculpt": "cd tools && uv run python sculpt.py",
     "voice": "cd tools && uv run python voice.py",
-    "score": "cd tools && uv run python score.py"
+    "score": "cd tools && uv run python score.py && uv run python finale.py"
   },
   "dependencies": {
     "@fontsource-variable/grenze-gotisch": "^5.3.1",
