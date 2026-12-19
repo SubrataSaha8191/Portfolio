@@ -70,5 +70,9 @@ main { position: relative; z-index: 2; pointer-events: none; } main a, main butt
 }
 @media (prefers-reduced-motion: reduce) { .cap, .rise, .step, .name span { transition-duration: .01s; } #sound i { animation: none !important; height: 14px; } }
 .plain #opening { display: none; } .plain .step, .plain .cap, .plain .rise { visibility: visible; opacity: 1; position: static !important; clip-path: none; translate: 0; } .plain .pin, .plain .stick { height: auto; position: static; } .plain .panel { display: none; }
-/* he is still talking, and the reader is in a hurry */
-#hear { position: fixed; z-index: 20; left: 50%; bottom: 26px; translate: -50% 0; padding: 10px 18px 11px; background: var(--ink); color: var(--light); font-weight: 600; font-size: 18px; animation: hear .35s both; } #hear:hover { background: var(--light); color: var(--ink); } #hear[hidden] { display: none; } @keyframes hear { from { opacity: 0; transform: translateY(12px); } } @media (max-width: 820px) { #hear { bottom: auto; top: 76px; } }
+/* when his card has scrolled away he goes on talking, and the words follow the reader */
+#sub { position: fixed; z-index: 12; left: var(--pad); bottom: 26px; max-width: min(430px, calc(100vw - 2 * var(--pad))); pointer-events: none; font-size: clamp(17px, 1.3vw, 21px); }
+#sub:not(.on) { visibility: hidden; transition: clip-path .5s cubic-bezier(.22, 1, .36, 1), translate .5s, visibility 0s .5s; }
+#sub .holdbtn { display: none; }
+@media (max-width: 760px) { #sub { bottom: 88px; } }
+.plain #sub { display: none; }

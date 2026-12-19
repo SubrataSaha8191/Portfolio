@@ -154,9 +154,9 @@ export function forge(plate) {
   // sparks
   const N = 70, sp = new THREE.InstancedMesh(new THREE.BoxGeometry(.012, .012, .07), flat('void main(){ oCol = vec4(1., .86, .45, 1.); oMap = vec4(.5, .5, .6, vD); }'), N), dir = Array.from({ length: N }, () => { const a = r() * 6.28, u = .5 + r() * 1.6; return [Math.cos(a) * (.6 + r() * 1.4), u * 1.7, Math.sin(a) * (.6 + r() * 1.2), .35 + r() * .5]; }); sp.frustumCulled = false; s.add(sp);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(0, 0, 1), O = new THREE.Vector3(), one = new THREE.Vector3();
-  s.userData.tick = (t, { since = 9, lit = 5, heat = .4 }) => {
+  s.userData.tick = (t, { since = 9, lit = 5, heat = .4, fan = 0 }) => {
     dir.forEach(([x, y, z, l], i) => { const k = since / l; if (k > 1 || k < 0) { M.makeScale(0, 0, 0); } else { O.set(WORK.at[0] + x * since, 1.14 + y * since - 4.2 * since * since, z * since); A.set(x, y - 8.4 * since, z).normalize(); Q.setFromUnitVectors(B, A); one.setScalar(1 - k); M.compose(O, Q, one); } sp.setMatrixAt(i, M); }); sp.instanceMatrix.needsUpdate = true;
-    hot.uniforms.uGlow.value = heat; fires.forEach((f, i) => { const h = THREE.MathUtils.clamp(lit - i, .22, 1); f.material.uniforms.uHeat.value += (h - f.material.uniforms.uHeat.value) * .06; });
+    hot.uniforms.uGlow.value = heat; fires.forEach((f, i) => { const h = THREE.MathUtils.clamp(lit - i, .22, 1); f.material.uniforms.uHeat.value += (h * (1 + fan * .55) - f.material.uniforms.uHeat.value) * (.06 + fan * .1); });
   };
   return s;
 }
