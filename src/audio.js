@@ -1,7 +1,10 @@
 // Five stems of one score, mixed by where the reader is; a narrator who is never cut off mid-sentence.
 import TIMES from './voice-times.json';
 const LOOP = 64, FINALE = 64 * 60 / 74, PAD = .1, stems = ['drone', 'strings', 'drums', 'brass', 'choir'], beds = ['wind', 'fire', 'charge'], shots = ['step0', 'step1', 'step2', 'step3', 'cloak', 'strike', 'gate', 'lock', 'ink', 'tick', 'shatter', 'braam', 'heart'];
-let ctx, master, score, fx, on = false; const buf = {}, g = {}, said = new Set(); let voice = null, last = null, tune = null; let swell = null, speaking = null, queue = [];
+let ctx, master, score, fx, on = false; const buf = {}, g = {}, said = new Set(); let voice = null, last = null, tune = null; let swell = null, speaking = null, queue = []; let turn = 0; const voices = new Map();
+const voiceOf = (n) => { if (!voices.has(n)) voices.set(n, fetch(`/audio/voice/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b))); return voices.get(n); };
+const stopVoice = (fade) => { const old = voice; if (!old) return; old.v.gain.setTargetAtTime(0, ctx.currentTime, fade); setTimeout(() => { try { old.s.stop(); } catch {} }, 500); };
+
 const load = (n) => fetch(`/audio/${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b));
 export const audio = {
   get on() { return on; },
@@ -9,6 +12,7 @@ export const audio = {
     if (ctx) { on = true; ctx.resume(); master.gain.setTargetAtTime(1, ctx.currentTime, .2); return; }
     ctx = new (window.AudioContext || window.webkitAudioContext)(); on = true; master = ctx.createGain(); const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 8; master.connect(lim).connect(ctx.destination);
     score = ctx.createGain(); fx = ctx.createGain(); score.connect(master); fx.connect(master); fx.gain.value = .8;
+    (async () => { for (const n of Object.keys(TIMES)) await voiceOf(n).catch(() => voices.delete(n)); })(); /* the whole story is fetched in the background, in the order it is told */
     Promise.all(shots.map((n) => load('sfx/' + n).then((b) => { buf[n] = b; }).catch(() => {})));
     const t0 = ctx.currentTime + .1; const bs = await Promise.all([...stems, ...beds].map((n) => load(n).catch(() => null)));
     const at = Math.max(t0, ctx.currentTime + .05); [...stems, ...beds].forEach((n, i) => { if (!bs[i]) return; const s = ctx.createBufferSource(); s.buffer = bs[i]; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + (i < 5 ? LOOP : bs[i].duration - PAD * 2); g[n] = ctx.createGain(); g[n].gain.value = 0; s.connect(g[n]).connect(i < 5 ? score : fx); s.start(at, PAD); });
@@ -31,14 +35,14 @@ export const audio = {
   /** everything may be told once more */
   fresh() { said.clear(); },
   /** stop talking. again: the lines that were lost may be told another time */
-  cut(again) { if (again) { said.delete(speaking); } queue = []; if (!speaking) return; const old = voice; speaking = null; old.v.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => old.a.pause(), 400); score.gain.setTargetAtTime(1, ctx.currentTime, .8); document.querySelectorAll('.speaking').forEach((e) => { e.querySelectorAll('.w').forEach((w) => w.classList.add('lit')); e.classList.remove('speaking'); }); },
-  // one line at a time: a new line waits for the last
+  cut(again) { if (again) { said.delete(speaking); } queue = []; if (!speaking) return; stopVoice(.06); speaking = null; turn++; score.gain.setTargetAtTime(1, ctx.currentTime, .8); document.querySelectorAll('.speaking').forEach((e) => { e.querySelectorAll('.w').forEach((w) => w.classList.add('lit')); e.classList.remove('speaking'); }); },
+  // one line at a time: a new line waits for the last. a line is a picture of sound that is fetched whole and played from memory, and nothing it can do (a slow network, a stalled download) is allowed to leave the narrator stuck
   say(name, el) {
-    if (!name || said.has(name)) return; if (!on) { return; } if (speaking) { if (name !== 'mask' && name !== 'name') { if (!queue.some((q) => q[0] === name)) queue.push([name, el]); return; } const old = voice; speaking = null; queue = []; old.v.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(() => old.a.pause(), 500); document.querySelectorAll('.speaking').forEach((e) => e.classList.remove('speaking')); /* these two wait for nobody */ } said.add(name);
-    const a = new Audio(`/audio/voice/${name}.mp3`); speaking = name; a.volume = 1; const len = TIMES[name] ?? 4; score.gain.setTargetAtTime(.26, ctx.currentTime, .25); const words = el ? [...el.querySelectorAll('.w')] : []; el?.classList.add('speaking');
-    const src = ctx.createMediaElementSource(a); const v = ctx.createGain(); src.connect(v).connect(master); voice = { a, v };
-    const tick = () => { if (speaking !== name) return; const k = a.currentTime / (len - .25); words.forEach((w, i) => w.classList.toggle('lit', i / words.length < k)); requestAnimationFrame(tick); }; tick();
-    const done = () => { if (speaking !== name) return; speaking = null; words.forEach((w) => w.classList.add('lit')); el?.classList.remove('speaking'); score.gain.setTargetAtTime(1, ctx.currentTime, .8); while (queue.length && !speaking) { const q = queue.shift(); if (q[1]?.isConnected && q[1].closest('.on')) audio.say(...q); } };
-    a.onended = done; a.onerror = done; a.play().catch(done); setTimeout(() => { if (speaking === name && a.currentTime >= len - .2) done(); }, len * 1000 + 150);
+    if (!name || said.has(name)) return; if (!on) { return; } if (speaking) { if (name !== 'mask' && name !== 'name') { if (!queue.some((q) => q[0] === name)) queue.push([name, el]); return; } stopVoice(.08); speaking = null; queue = []; document.querySelectorAll('.speaking').forEach((e) => e.classList.remove('speaking')); /* these two wait for nobody */ } said.add(name);
+    speaking = name; const mine = ++turn, len = TIMES[name] ?? 4; score.gain.setTargetAtTime(.26, ctx.currentTime, .25); const words = el ? [...el.querySelectorAll('.w')] : []; el?.classList.add('speaking'); let t0 = 0;
+    const tick = () => { if (turn !== mine) return; const k = t0 ? (ctx.currentTime - t0) / (len - .25) : 0; words.forEach((w, i) => w.classList.toggle('lit', i / words.length < k)); requestAnimationFrame(tick); }; tick();
+    const done = () => { if (turn !== mine) return; speaking = null; turn++; words.forEach((w) => w.classList.add('lit')); el?.classList.remove('speaking'); score.gain.setTargetAtTime(1, ctx.currentTime, .8); while (queue.length && !speaking) { const q = queue.shift(); if (q[1]?.isConnected && q[1].closest('.on')) audio.say(...q); } };
+    voiceOf(name).then((b) => { if (turn !== mine) return; const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; s.connect(v).connect(master); voice = { s, v }; s.onended = done; t0 = ctx.currentTime; s.start(); }).catch(() => { voices.delete(name); done(); });
+    setTimeout(done, (len + 5) * 1000); // whatever happens, the next line gets its turn
   },
 };
