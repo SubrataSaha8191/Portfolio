@@ -76,3 +76,4 @@ main { position: relative; z-index: 2; pointer-events: none; } main a, main butt
 #sub .holdbtn { display: none; }
 @media (max-width: 760px) { #sub { bottom: 88px; } }
 .plain #sub { display: none; }
+@media (max-width: 420px) { .choose { flex-direction: column; gap: 4px; padding: 0 var(--pad); } }
