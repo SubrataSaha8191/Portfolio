@@ -33,10 +33,10 @@ attribute vec2 uv1;
 uniform float uTime, uFlutter, uLift, uSpread, uTrain; uniform vec3 uWind, uRoot, uBack; uniform mat4 uDq; uniform vec4 uPress[6]; uniform vec3 uPressTo[2]; uniform float uHood, uSkirt; uniform vec4 uLegs[6]; uniform float uSim; uniform highp sampler2D uCloth; uniform vec2 uCells;
 vec4 bs(float f){ float g = 1. - f; return vec4(g * g * g, 3. * f * f * f - 6. * f * f + 4., 3. * g * g * g - 6. * g * g + 4., f * f * f) / 6.; }
 vec4 bd(float f){ float g = 1. - f; return vec4(-g * g, 3. * f * f - 4. * f, -3. * g * g + 4. * g, f * f) * .5; }
-varying vec3 vN, vR, vW; varying vec2 vA, vB; varying float vD, vCloth;
+varying vec3 vN, vR, vW; varying vec2 vA, vB; varying float vD, vCloth, vCut;
 void main(){
   vec3 objectNormal = normal; vec3 transformed = position;
-  vec3 P = (uDq * vec4(position, 1.)).xyz; vR = P; vA = uv; vB = uv1; vCloth = 0.;
+  vec3 P = (uDq * vec4(position, 1.)).xyz; vR = P; vA = uv; vB = uv1; vCloth = 0.; vCut = 1.;
   #ifdef USE_SKINNING
     mat4 bx = getBoneMatrix(skinIndex.x), by = getBoneMatrix(skinIndex.y), bz = getBoneMatrix(skinIndex.z), bw = getBoneMatrix(skinIndex.w);
     mat4 sk = skinWeight.x*bx + skinWeight.y*by + skinWeight.z*bz + skinWeight.w*bw;
@@ -86,7 +86,7 @@ void main(){
     float on = max(wrong, smoothstep(r + .07, r, d)); vec3 q = A.xyz + ab * h + n * mix(max(d, r), R, smoothstep(0., .02, R - d)); vec3 mv = (q - w.xyz) * on; w.xyz += mv; wn = normalize(wn + n * sign(dot(wn, n) + .001) * min(length(mv) * 9., .5)); }
   if (uSkirt > .5) { // where a thigh lies level the cloth has nothing to hang from but the knee: it falls over it
     float L = smoothstep(-.12, .12, dot(w.xyz - uRoot, vec3(-uBack.z, 0., uBack.x))); vec3 hp = mix(uLegs[3].xyz, uLegs[0].xyz, L), kn = mix(uLegs[4].xyz, uLegs[1].xyz, L); float lv = smoothstep(.35, .85, 1. - (hp.y - kn.y) / distance(hp, kn)), v = clamp(uv.y / .34, 0., 1.), out_ = dot(w.xyz - kn, -uBack);
-    w.xyz += lv * (-uBack * .10 * v * step(0., out_ + .25) - vec3(0., .30 * smoothstep(.45, 1., v), 0.)); }
+    w.xyz += lv * (-uBack * .10 * v * step(0., out_ + .25) - vec3(0., .30 * smoothstep(.45, 1., v), 0.));   if (lv > .5) vCut = w.y - (min(hp.y, kn.y) - .09); /* seated, nothing of it is drawn below his knees: a hem hanging there reads as his legs passing through cloth */ }
   if (uSkirt > .5) for (int pass = 0; pass < 2; pass++) for (int i = 0; i < 6; i++) { if (i == 2 || i == 5) continue;
     vec4 A = uLegs[i], B = uLegs[i + 1]; vec3 ab = B.xyz - A.xyz; float h = clamp(dot(w.xyz - A.xyz, ab) / dot(ab, ab), 0., 1.); vec3 o = w.xyz - A.xyz - ab * h; float d = length(o), D = d - mix(A.w, B.w, h);
     float give = (.5 * (D + sqrt(D * D + .0004)) - D) * smoothstep(.06, .0, D) * smoothstep(0., .10, uv.y); w.xyz += normalize(o + wn * .05) * give; }
@@ -98,7 +98,7 @@ void main(){
 const FRAG = /* glsl */`
 precision highp float;
 layout(location = 0) out vec4 oCol; layout(location = 1) out vec4 oMap;
-varying vec3 vN, vR, vW; varying vec2 vA, vB; varying float vD, vCloth;
+varying vec3 vN, vR, vW; varying vec2 vA, vB; varying float vD, vCloth, vCut;
 uniform vec3 uRimCol, uKeyCol, uKey, uRimDir, uInk, uPaper, uFogCol, uTint, uHi, uDir, uLightCol, uLook, uGlowCol;
 uniform vec2 uFog; uniform vec4 uLight; uniform mat4 uShadowM; uniform sampler2D uShadow, uMap;
 uniform float uTime, uPx, uShadowOn, uShade, uGap, uGloss, uRim, uId, uGlow, uPower, uBias, uBlocks, uLid, uContrast, uHasMap, uDots, uMail, uFold, uMetal, uHood, uClean;
@@ -131,6 +131,7 @@ float shade_(vec3 n){
 }
 float s1_(){ return dot(vR, normalize(uDir.yzx + vec3(.35, .5, -.2))) * 5.; }
 void main(){
+  if (vCut < 0.) discard;
   vec3 V = normalize(cameraPosition - vW);
   vec3 n = normalize(vN); bool back = dot(n, V) < 0.; if (back) n = -n;
   vec2 c = gl_FragCoord.xy / uPx; vec3 tint = uTint; float tex = 1.; float scar = 0.;
